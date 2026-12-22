@@ -1,0 +1,173 @@
+<!-- ARQUIVO: MainWindow.xaml. A janela: cabeçalho, Central de Downloads (três cartões), escolhas, andamento e rodapé. Só uma das três telas fica visível. -->
+<Window x:Class="GameModeHub.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="GameModeHub" Width="1180" Height="800" MinWidth="820" MinHeight="600" WindowStartupLocation="CenterScreen" Icon="icone.ico"
+        Background="{StaticResource Fundo}" Foreground="{StaticResource Texto}" FontFamily="{StaticResource Fonte}" FontSize="15" UseLayoutRounding="True">
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+
+    <!-- cabeçalho -->
+    <Border Background="{StaticResource Faixa}" BorderBrush="{StaticResource Linha}" BorderThickness="0,0,0,1" Padding="40,15">
+      <DockPanel MaxWidth="1000" LastChildFill="False">
+        <Viewbox Width="40" Height="34" VerticalAlignment="Center">
+          <Canvas Width="64" Height="64">
+            <Path Data="{StaticResource GControle}" Stroke="{StaticResource GradeMarca}" StrokeThickness="4" StrokeLineJoin="Round">
+              <Path.Effect><DropShadowEffect Color="#33C7E8" BlurRadius="14" ShadowDepth="0" Opacity="0.6"/></Path.Effect></Path>
+            <Path Data="{StaticResource GCruz}" Stroke="#33C7E8" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Path Data="{StaticResource GBotoes}" Fill="{StaticResource Verde}"/>
+          </Canvas>
+        </Viewbox>
+        <TextBlock Text="GAMEMODEHUB" FontSize="21" FontWeight="Bold" VerticalAlignment="Center" Margin="12,0,0,0"/>
+        <Button x:Name="BtnSair" DockPanel.Dock="Right" Style="{StaticResource BtnTexto}" Content="Sair" FontSize="15" Margin="14,0,0,0" Click="BtnSair_Click"/>
+        <Border DockPanel.Dock="Right" CornerRadius="9" Background="#1C2431" BorderBrush="{StaticResource Linha}" BorderThickness="1" Padding="13,7" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse x:Name="Ponto" Width="8" Height="8" Fill="{StaticResource Apagado}" Margin="0,1,8,0"/>
+            <TextBlock x:Name="TxtRede" Text="Conectando…" FontSize="14"/>
+          </StackPanel>
+        </Border>
+        <Button x:Name="BtnHubNovo" DockPanel.Dock="Right" Style="{StaticResource BtnTexto}" Foreground="{StaticResource Verde}" Content="Versão nova do Hub" Margin="0,0,14,0" Visibility="Collapsed" Click="BtnHubNovo_Click"/>
+      </DockPanel>
+    </Border>
+
+    <!-- 1. central -->
+    <ScrollViewer x:Name="TelaCentral" Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel VerticalAlignment="Center" Margin="32,34">
+        <TextBlock Text="Central de Downloads" FontSize="38" FontWeight="Bold" HorizontalAlignment="Center"/>
+        <TextBlock Text="Baixe seus aplicativos do GameModeHub" FontSize="17" Foreground="{StaticResource Suave}" HorizontalAlignment="Center" Margin="0,6,0,36"/>
+        <WrapPanel HorizontalAlignment="Center">
+
+          <!-- GameModeOn -->
+          <Grid Width="300" Height="386" Margin="13">
+            <Border CornerRadius="17" BorderBrush="{StaticResource Verde}" BorderThickness="2" Background="{StaticResource Fundo}">
+              <Border.Effect><DropShadowEffect Color="#00E676" BlurRadius="30" ShadowDepth="0" Opacity="0.38"/></Border.Effect></Border>
+            <Border CornerRadius="17" BorderBrush="{StaticResource Verde}" BorderThickness="2" Background="{StaticResource Cartao}" Padding="26,26,26,16">
+              <DockPanel>
+                <Button x:Name="BtnSecundario" DockPanel.Dock="Bottom" Style="{StaticResource BtnTexto}" Content="Mudar as escolhas" HorizontalAlignment="Center" Margin="0,4,0,0" Click="BtnSecundario_Click"/>
+                <Button x:Name="BtnPrincipal" DockPanel.Dock="Bottom" Style="{StaticResource BtnVerde}" Click="BtnPrincipal_Click">
+                  <StackPanel Orientation="Horizontal">
+                    <Path x:Name="IconeBaixar" Data="{StaticResource GBaixar}" Stroke="{StaticResource SobreVerde}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="20" Height="20" Stretch="Uniform" Margin="0,0,10,0"/>
+                    <TextBlock x:Name="TxtPrincipal" Text="BAIXAR"/>
+                  </StackPanel>
+                </Button>
+                <StackPanel>
+                  <Viewbox Height="90">
+                    <Canvas Width="92" Height="90">
+                      <Path Data="M 57.2,17.4 A 30,30 0 0 1 69.9,43 M 22.8,17.4 A 30,30 0 0 0 34.8,71.5 M 40,7 V 36" Stroke="{StaticResource Verde}" StrokeThickness="6.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                      <Canvas Canvas.Left="42" Canvas.Top="42"><Canvas.LayoutTransform><ScaleTransform ScaleX="0.74" ScaleY="0.74"/></Canvas.LayoutTransform>
+                        <Path Data="{StaticResource GControle}" Fill="{StaticResource Verde}"/>
+                        <Path Data="{StaticResource GCruz}" Stroke="#1D2431" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        <Path Data="{StaticResource GBotoes}" Fill="#1D2431"/>
+                      </Canvas>
+                    </Canvas>
+                  </Viewbox>
+                  <TextBlock Text="GameModeOn" FontSize="23" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                  <Border CornerRadius="13" Background="{StaticResource VerdeSuave}" BorderBrush="{StaticResource VerdeBorda}" BorderThickness="1" Padding="13,4" HorizontalAlignment="Center" Margin="0,10,0,0">
+                    <TextBlock x:Name="TxtEstado" Text="DISPONÍVEL" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Verde}"/>
+                  </Border>
+                  <TextBlock Text="Deixa o PC pronto para jogar com um clique e devolve tudo depois." Foreground="{StaticResource Suave}" TextAlignment="Center" Margin="0,12,0,0"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </Grid>
+
+          <!-- GameModeLauncher -->
+          <Border Width="300" Height="386" Margin="13" CornerRadius="17" BorderBrush="{StaticResource Linha}" BorderThickness="1" Background="{StaticResource Cartao}" Padding="27,27,27,27">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Bottom" Text="Ainda não disponível" Foreground="{StaticResource Apagado}" HorizontalAlignment="Center" Margin="0,0,0,14"/>
+              <StackPanel>
+                <Viewbox Height="90">
+                  <Canvas Width="92" Height="90">
+                    <Path Data="M 48,78 H 15 C 9,78 5,74 5,68 V 22 C 5,16 9,12 15,12 H 29 C 31,12 33,13 34.5,14.5 L 40,20 H 71 C 77,20 81,24 81,30 V 46" Stroke="#566074" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                    <Path Fill="#566074" Data="F0 M 0,-17 C 7.5,-10 8.5,0 5.5,9 H -5.5 C -8.5,0 -7.5,-10 0,-17 Z M 0,-6 a 3,3 0 1 0 0.01,0 Z M -8,0 L -12.5,8 L -7,8 Z M 8,0 L 12.5,8 L 7,8 Z M -3,11.5 H 3 L 0,18.5 Z">
+                      <Path.RenderTransform><TransformGroup><RotateTransform Angle="45"/><TranslateTransform X="42" Y="47"/></TransformGroup></Path.RenderTransform></Path>
+                    <Ellipse Canvas.Left="51" Canvas.Top="50" Width="42" Height="42" Fill="#1D2431"/>
+                    <Canvas Canvas.Left="60" Canvas.Top="59"><Canvas.LayoutTransform><ScaleTransform ScaleX="1.2" ScaleY="1.2"/></Canvas.LayoutTransform>
+                      <Path Data="{StaticResource GCadeado}" Fill="#566074"/>
+                      <Path Data="M 4.5,8 V 4 C 4.5,-3.5 15.5,-3.5 15.5,4 V 8" Stroke="#566074" StrokeThickness="3.2"/>
+                    </Canvas>
+                  </Canvas>
+                </Viewbox>
+                <TextBlock Text="GameModeLauncher" FontSize="23" FontWeight="Bold" Foreground="{StaticResource Suave}" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                <Border CornerRadius="9" Background="{StaticResource AmbarSuave}" BorderBrush="{StaticResource AmbarBorda}" BorderThickness="1" Padding="15,5" HorizontalAlignment="Center" Margin="0,10,0,0">
+                  <StackPanel><TextBlock Text="EM BREVE" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ambar}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Ainda está por vir" FontSize="12.5" Foreground="{StaticResource Suave}"/></StackPanel>
+                </Border>
+                <TextBlock Text="Todos os seus jogos, de PC e retrô, numa tela só." Foreground="{StaticResource Suave}" TextAlignment="Center" Margin="0,12,0,0"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <!-- GameModeSync -->
+          <Border Width="300" Height="386" Margin="13" CornerRadius="17" BorderBrush="{StaticResource Linha}" BorderThickness="1" Background="{StaticResource Cartao}" Padding="27,27,27,27">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Bottom" Text="Ainda não disponível" Foreground="{StaticResource Apagado}" HorizontalAlignment="Center" Margin="0,0,0,14"/>
+              <StackPanel>
+                <Viewbox Height="90">
+                  <Canvas Width="92" Height="90">
+                    <Path Data="M 9,40 A 34,34 0 0 1 70,25 M 74,8 V 28 H 54 M 36,78 A 34,34 0 0 1 11,58 M 7,76 V 55 H 27" Stroke="#566074" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                    <Path Data="M 56,80 H 78 C 91,80 91,64 80,63 C 79,49 60,47 57,59 C 45,59 44,80 56,80 Z" Stroke="#566074" StrokeThickness="6" StrokeLineJoin="Round"/>
+                  </Canvas>
+                </Viewbox>
+                <TextBlock Text="GameModeSync" FontSize="23" FontWeight="Bold" Foreground="{StaticResource Suave}" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                <Border CornerRadius="9" Background="{StaticResource AmbarSuave}" BorderBrush="{StaticResource AmbarBorda}" BorderThickness="1" Padding="15,5" HorizontalAlignment="Center" Margin="0,10,0,0">
+                  <StackPanel><TextBlock Text="EM BREVE" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ambar}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Ainda está por vir" FontSize="12.5" Foreground="{StaticResource Suave}"/></StackPanel>
+                </Border>
+                <TextBlock Text="Seus saves sincronizados entre os aparelhos." Foreground="{StaticResource Suave}" TextAlignment="Center" Margin="0,12,0,0"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </WrapPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- 2. escolhas -->
+    <DockPanel x:Name="TelaEscolhas" Grid.Row="1" Visibility="Collapsed">
+      <Border DockPanel.Dock="Bottom" Background="{StaticResource Faixa}" BorderBrush="{StaticResource Linha}" BorderThickness="0,1,0,0" Padding="40,14">
+        <DockPanel MaxWidth="960">
+          <Button x:Name="BtnVoltar" DockPanel.Dock="Left" Style="{StaticResource BtnLinha}" Content="Voltar" Click="BtnVoltar_Click"/>
+          <Button x:Name="BtnConfirmar" DockPanel.Dock="Right" Style="{StaticResource BtnVerde}" Content="Baixar e instalar" Click="BtnConfirmar_Click"/>
+          <TextBlock x:Name="TxtResumo" Foreground="{StaticResource Suave}" FontSize="14" VerticalAlignment="Center" TextAlignment="Right" Margin="20,0"/>
+        </DockPanel>
+      </Border>
+      <ScrollViewer x:Name="RolarEscolhas" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel MaxWidth="960" Margin="40,30,40,30">
+          <TextBlock Text="Monte o seu GameModeOn" FontSize="30" FontWeight="Bold"/>
+          <TextBlock x:Name="TxtSubEscolhas" Foreground="{StaticResource Suave}" FontSize="16" Margin="0,5,0,20"/>
+          <Border x:Name="CartaoLauncher" CornerRadius="15" BorderBrush="{StaticResource VerdeBorda}" BorderThickness="1.5" Background="{StaticResource Cartao}" Padding="22,18">
+            <CheckBox x:Name="ChkLauncher" Style="{StaticResource Chave}" AutomationProperties.Name="Você tem o GameModeLauncher?" Checked="ChkLauncher_Mudou" Unchecked="ChkLauncher_Mudou">
+              <StackPanel>
+                <TextBlock Text="Você tem o GameModeLauncher?" FontSize="18" FontWeight="SemiBold"/>
+                <TextBlock x:Name="TxtLauncher" Foreground="{StaticResource Suave}" Margin="0,4,0,0"/>
+              </StackPanel>
+            </CheckBox>
+          </Border>
+          <Grid x:Name="Grade" Margin="0,4,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel x:Name="ColunaA"/>
+            <StackPanel x:Name="ColunaB" Grid.Column="2"/>
+          </Grid>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- 3. andamento -->
+    <StackPanel x:Name="TelaAndamento" Grid.Row="1" Width="520" VerticalAlignment="Center" Visibility="Collapsed">
+      <TextBlock x:Name="TxtAndTitulo" FontSize="28" FontWeight="Bold" TextAlignment="Center"/>
+      <TextBlock x:Name="TxtAndTexto" Foreground="{StaticResource Suave}" FontSize="16" TextAlignment="Center" Margin="0,8,0,0"/>
+      <Border x:Name="Trilho" Height="10" CornerRadius="5" Background="#232B38" Margin="0,28,0,0" ClipToBounds="True">
+        <Border x:Name="Barra" CornerRadius="5" Background="{StaticResource Verde}" HorizontalAlignment="Left" Width="0"/>
+      </Border>
+      <TextBlock x:Name="TxtAndConta" Foreground="{StaticResource Suave}" FontSize="14" TextAlignment="Center" Margin="0,10,0,0"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,28,0,0">
+        <Button x:Name="BtnAndSecundario" Style="{StaticResource BtnLinha}" Click="BtnAndSecundario_Click"/>
+        <Button x:Name="BtnAndPrincipal" Style="{StaticResource BtnVerde}" Margin="12,0,0,0" Click="BtnAndPrincipal_Click"/>
+      </StackPanel>
+    </StackPanel>
+
+    <Border Grid.Row="2" x:Name="Rodape" Background="{StaticResource Faixa}" BorderBrush="{StaticResource Linha}" BorderThickness="0,1,0,0" Padding="20,14">
+      <TextBlock x:Name="TxtRodape" FontSize="13" Foreground="{StaticResource Suave}" HorizontalAlignment="Center"/>
+    </Border>
+  </Grid>
+</Window>

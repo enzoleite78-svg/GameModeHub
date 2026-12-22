@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+*.exe
+SHA256SUMS.txt
+# guia interno
+CLAUDE.md

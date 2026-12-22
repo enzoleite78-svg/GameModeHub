@@ -1,0 +1,107 @@
+<!-- ARQUIVO: App.xaml. Cores e estilos do GameModeHub (visual da imagem de referência: fundo quase preto, cartões azulados, verde e âmbar). -->
+<Application x:Class="GameModeHub.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Application.Resources>
+    <SolidColorBrush x:Key="Fundo" Color="#0C0E14"/>
+    <SolidColorBrush x:Key="Faixa" Color="#141821"/>
+    <SolidColorBrush x:Key="Linha" Color="#2A3241"/>
+    <SolidColorBrush x:Key="Texto" Color="#F4F6FA"/>
+    <SolidColorBrush x:Key="Suave" Color="#A3ABBA"/>
+    <SolidColorBrush x:Key="Apagado" Color="#7E8797"/>
+    <SolidColorBrush x:Key="Verde" Color="#00E676"/>
+    <SolidColorBrush x:Key="VerdeSuave" Color="#2600E676"/>
+    <SolidColorBrush x:Key="VerdeBorda" Color="#6600E676"/>
+    <SolidColorBrush x:Key="SobreVerde" Color="#04140B"/>
+    <SolidColorBrush x:Key="Ambar" Color="#F5A623"/>
+    <SolidColorBrush x:Key="AmbarSuave" Color="#1FF5A623"/>
+    <SolidColorBrush x:Key="AmbarBorda" Color="#66F5A623"/>
+    <LinearGradientBrush x:Key="Cartao" StartPoint="0,0" EndPoint="0.4,1">
+      <GradientStop Color="#1F2734" Offset="0"/><GradientStop Color="#1A202C" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GradeMarca" StartPoint="0,0" EndPoint="1,0">
+      <GradientStop Color="#7C8CFF" Offset="0"/><GradientStop Color="#33C7E8" Offset="0.45"/><GradientStop Color="#00E676" Offset="1"/>
+    </LinearGradientBrush>
+    <FontFamily x:Key="Fonte">Segoe UI Variable Display, Segoe UI</FontFamily>
+
+    <!-- desenhos (todos originais) -->
+    <Geometry x:Key="GControle">M 18,14 H 46 C 53,14 57,18 58.5,25 L 62.5,43 C 64,50 57,54 52,49 L 46,42.5 H 18 L 12,49 C 7,54 0,50 1.5,43 L 5.5,25 C 7,18 11,14 18,14 Z</Geometry>
+    <Geometry x:Key="GCruz">M 20,22.5 V 33.5 M 14.5,28 H 25.5</Geometry>
+    <Geometry x:Key="GBotoes">M 44,22.6 a 1.9,1.9 0 1 0 0.01,0 Z M 44,30.6 a 1.9,1.9 0 1 0 0.01,0 Z M 40,26.6 a 1.9,1.9 0 1 0 0.01,0 Z M 48,26.6 a 1.9,1.9 0 1 0 0.01,0 Z</Geometry>
+    <Geometry x:Key="GBaixar">M 12,3 V 14.5 M 7,10 L 12,15 L 17,10 M 4,15 V 18.5 C 4,20 5,21 6.5,21 H 17.5 C 19,21 20,20 20,18.5 V 15</Geometry>
+    <Geometry x:Key="GCadeado">M 0,9 C 0,7.5 1,6.5 2.5,6.5 H 17.5 C 19,6.5 20,7.5 20,9 V 18.5 C 20,20 19,21 17.5,21 H 2.5 C 1,21 0,20 0,18.5 Z</Geometry>
+
+    <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+    <Style x:Key="Foco">
+      <Setter Property="Control.Template"><Setter.Value><ControlTemplate>
+        <Rectangle Stroke="#F4F6FA" StrokeThickness="2" RadiusX="12" RadiusY="12" Margin="-4"/>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="BtnVerde" TargetType="Button">
+      <Setter Property="Background" Value="{StaticResource Verde}"/><Setter Property="Foreground" Value="{StaticResource SobreVerde}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="15"/><Setter Property="Padding" Value="26,13"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="b" CornerRadius="10" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#3DF097"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#00C865"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Background" Value="#2A3241"/><Setter Property="Foreground" Value="{StaticResource Apagado}"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="BtnLinha" TargetType="Button" BasedOn="{StaticResource BtnVerde}">
+      <Setter Property="Foreground" Value="{StaticResource Texto}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="b" CornerRadius="10" Background="#1F2734" BorderBrush="{StaticResource Linha}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#2A3444"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#1A202C"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="BtnTexto" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Suave}"/><Setter Property="FontSize" Value="14"/><Setter Property="Padding" Value="8,6"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border Background="Transparent" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource Texto}"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="Chave" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{StaticResource Texto}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+        <Grid Background="Transparent">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <ContentPresenter VerticalAlignment="Center" Margin="0,0,16,0"/>
+          <Border x:Name="t" Grid.Column="1" Width="46" Height="26" CornerRadius="13" Background="#2A3241" BorderBrush="#4A5468" BorderThickness="1" VerticalAlignment="Center">
+            <Ellipse x:Name="e" Width="18" Height="18" Fill="#A3ABBA" HorizontalAlignment="Left" Margin="3,0"/>
+          </Border>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsChecked" Value="True">
+            <Setter TargetName="t" Property="Background" Value="{StaticResource Verde}"/><Setter TargetName="t" Property="BorderBrush" Value="{StaticResource Verde}"/>
+            <Setter TargetName="e" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="e" Property="Fill" Value="{StaticResource SobreVerde}"/>
+          </Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="t" Property="Opacity" Value="0.35"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="Polegar" TargetType="Thumb">
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#3A4456" Margin="2,0"/></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="12"/><Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+        <Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb Style="{StaticResource Polegar}"/></Track.Thumb></Track>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+  </Application.Resources>
+</Application>
