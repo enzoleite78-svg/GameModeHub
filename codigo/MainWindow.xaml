@@ -135,6 +135,32 @@
         <StackPanel MaxWidth="960" Margin="40,30,40,30">
           <TextBlock Text="Monte o seu GameModeOn" FontSize="30" FontWeight="Bold"/>
           <TextBlock x:Name="TxtSubEscolhas" Foreground="{StaticResource Suave}" FontSize="16" Margin="0,5,0,20"/>
+          <Grid x:Name="GradeJeito" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <RadioButton x:Name="RdInstalar" GroupName="Jeito" Style="{StaticResource Jeito}" AutomationProperties.Name="Instalar no PC" Checked="Jeito_Mudou">
+              <StackPanel>
+                <TextBlock Text="Instalar no PC" FontSize="17" FontWeight="SemiBold"/>
+                <TextBlock Text="Recomendado. Aparece no Menu Iniciar e dá para remover pelo Windows." FontSize="14" Foreground="{StaticResource Suave}" Margin="0,3,0,0"/>
+              </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="RdPortatil" Grid.Column="2" GroupName="Jeito" Style="{StaticResource Jeito}" AutomationProperties.Name="Portátil" Checked="Jeito_Mudou">
+              <StackPanel>
+                <TextBlock Text="Portátil" FontSize="17" FontWeight="SemiBold"/>
+                <TextBlock Text="Uma pasta só, com o app e as configurações dentro. Dá para levar no pendrive." FontSize="14" Foreground="{StaticResource Suave}" Margin="0,3,0,0"/>
+              </StackPanel>
+            </RadioButton>
+          </Grid>
+          <StackPanel x:Name="CaixaPasta" Margin="4,0,4,16" Visibility="Collapsed">
+            <DockPanel>
+              <Button x:Name="BtnPasta" DockPanel.Dock="Right" Style="{StaticResource BtnLinha}" FontSize="14" Padding="16,8" Content="Trocar pasta" VerticalAlignment="Center" Margin="16,0,0,0" Click="BtnPasta_Click"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Vai ficar em" FontSize="13.5" Foreground="{StaticResource Suave}"/>
+                <TextBlock x:Name="TxtPasta"/>
+              </StackPanel>
+            </DockPanel>
+          </StackPanel>
+          <TextBlock x:Name="TxtJeito" FontSize="14" Foreground="{StaticResource Suave}" Margin="4,0,4,16" Visibility="Collapsed"/>
           <Border x:Name="CartaoLauncher" CornerRadius="15" BorderBrush="{StaticResource VerdeBorda}" BorderThickness="1.5" Background="{StaticResource Cartao}" Padding="22,18">
             <CheckBox x:Name="ChkLauncher" Style="{StaticResource Chave}" AutomationProperties.Name="Você tem o GameModeLauncher?" Checked="ChkLauncher_Mudou" Unchecked="ChkLauncher_Mudou">
               <StackPanel>

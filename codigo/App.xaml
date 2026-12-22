@@ -94,6 +94,26 @@
       </ControlTemplate></Setter.Value></Setter>
     </Style>
 
+    <!-- cartão de escolher um entre dois (Instalar / Portátil) -->
+    <Style x:Key="Jeito" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource Texto}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Border x:Name="b" CornerRadius="15" Background="{StaticResource Cartao}" BorderBrush="{StaticResource Linha}" BorderThickness="1.5" Padding="20,17">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Border x:Name="o" Width="22" Height="22" CornerRadius="11" BorderBrush="#4A5468" BorderThickness="2" VerticalAlignment="Top" Margin="0,1,14,0">
+              <Ellipse x:Name="p" Width="10" Height="10" Fill="{StaticResource Verde}" Visibility="Collapsed"/>
+            </Border>
+            <ContentPresenter Grid.Column="1"/>
+          </Grid>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#4A5468"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Verde}"/><Setter TargetName="o" Property="BorderBrush" Value="{StaticResource Verde}"/><Setter TargetName="p" Property="Visibility" Value="Visible"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
     <Style x:Key="Polegar" TargetType="Thumb">
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#3A4456" Margin="2,0"/></ControlTemplate></Setter.Value></Setter>
     </Style>

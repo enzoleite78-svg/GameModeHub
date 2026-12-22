@@ -62,11 +62,11 @@ namespace GameModeHub
                 else { e.Ligada = e.Antes ?? e.Padrao; e.Antes = null; }
         }
 
-        /// <summary>Quem já usa o GameModeOn vê as chaves como elas estão hoje. Devolve null se não há configuração.</summary>
-        public static bool? LerAtuais(List<Escolha> lista)
+        /// <summary>Quem já usa o GameModeOn vê as chaves como elas estão hoje. dadosPortatil = pasta "data" do portátil (null = instalado). Devolve null se não há configuração.</summary>
+        public static bool? LerAtuais(List<Escolha> lista, string dadosPortatil = null)
         {
             foreach (var e in lista) e.Ligada = e.Padrao;
-            var arq = new[] { Ambiente.DadosOn, Ambiente.DadosOnAntigo }.Select(p => Path.Combine(p, "config.json")).FirstOrDefault(File.Exists);
+            var arq = new[] { dadosPortatil, Ambiente.DadosOn, Ambiente.DadosOnAntigo }.Where(p => p != null).Select(p => Path.Combine(p, "config.json")).FirstOrDefault(File.Exists);
             if (arq == null) return null;
             try
             {
@@ -96,10 +96,10 @@ namespace GameModeHub
             return new JavaScriptSerializer().Serialize(raiz);
         }
 
-        public static void Gravar(List<Escolha> lista, bool launcher)
+        public static void Gravar(List<Escolha> lista, bool launcher, string dados)
         {
-            Directory.CreateDirectory(Ambiente.DadosOn);
-            var f = Path.Combine(Ambiente.DadosOn, "hub-setup.json");
+            Directory.CreateDirectory(dados);
+            var f = Path.Combine(dados, "hub-setup.json");
             File.WriteAllText(f + ".tmp", Json(lista, launcher), new UTF8Encoding(false));
             if (File.Exists(f)) File.Delete(f);
             File.Move(f + ".tmp", f);

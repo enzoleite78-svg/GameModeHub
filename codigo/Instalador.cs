@@ -18,15 +18,17 @@ using Microsoft.Win32;
 
 namespace GameModeHub
 {
-    sealed class Lancamento { public Version Versao; public string Url, Sha; public long Tamanho; }
-    sealed class Instalado { public string Exe; public Version Versao; public bool NomeAntigo; }
+    sealed class Arquivo { public string Nome, Url, Sha; public long Tamanho; }
+    sealed class Lancamento { public Version Versao; public Arquivo Instalador, Portatil; }
+    /// <summary>Um GameModeOn que já está no PC. Dados = pasta das configurações dele.</summary>
+    sealed class Instalado { public string Exe, Dados; public Version Versao; public bool Portatil; }
 
     /// <summary>Erro com texto pronto para mostrar.</summary>
     sealed class Aviso : Exception { public Aviso(string m, Exception e = null) : base(m, e) { } }
 
     static class Instalador
     {
-        const string Setup = "GameModeOn-Setup.exe";
+        const string Setup = "GameModeOn-Setup.exe", Avulso = "GameModeOn.exe";
         /// <summary>A primeira versão que lê as escolhas do Hub.</summary>
         public static readonly Version PrimeiraComEscolhas = new(3, 4, 47);
 
@@ -43,7 +45,17 @@ namespace GameModeHub
         // ---------- o que já está no PC ----------
         const string Desinstalar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall";
 
+        public static Version VersaoDe(string exe) { var v = FileVersionInfo.GetVersionInfo(exe); return new Version(v.FileMajorPart, v.FileMinorPart, v.FileBuildPart); }
+
+        /// <summary>O que o cartão mostra: o jeito usado por último; se ele não está mais lá, o outro.</summary>
         public static Instalado GameModeOn()
+        {
+            var (portatil, pasta) = GameModeHub.Portatil.Lembrado();
+            return portatil ? GameModeHub.Portatil.Achar(pasta) ?? NoPc() : NoPc() ?? GameModeHub.Portatil.Achar(pasta);
+        }
+
+        /// <summary>O instalado pelo instalador.</summary>
+        public static Instalado NoPc()
         {
             try
             {
@@ -54,8 +66,7 @@ namespace GameModeHub
                 {
                     var exe = Path.Combine(pasta, nome);
                     if (!File.Exists(exe)) continue;
-                    var v = FileVersionInfo.GetVersionInfo(exe);   // o app se atualiza sozinho: o .exe sabe mais que o registro
-                    return new Instalado { Exe = exe, Versao = new Version(v.FileMajorPart, v.FileMinorPart, v.FileBuildPart), NomeAntigo = nome == "GameModeHub.exe" };
+                    return new Instalado { Exe = exe, Versao = VersaoDe(exe), Dados = Ambiente.DadosOn };   // o app se atualiza sozinho: o .exe sabe mais que o registro
                 }
             }
             catch (Exception ex) { Ambiente.Anotar("Procurar o GameModeOn: " + ex.Message); }
@@ -102,11 +113,16 @@ namespace GameModeHub
             var m = Regex.Match(d["tag_name"] as string ?? "", @"^v4\.(\d+)\.\d+$");
             if (!m.Success) throw new Aviso("Não entendi a versão publicada do GameModeOn.");
             var arq = ((object[])d["assets"]).Cast<Dictionary<string, object>>().ToList();
-            var s = arq.FirstOrDefault(a => a["name"] as string == Setup) ?? throw new Aviso("O instalador do GameModeOn não está na página de downloads.");
-            var l = new Lancamento { Versao = new Version(3, 4, int.Parse(m.Groups[1].Value)), Url = s["browser_download_url"] as string, Tamanho = Convert.ToInt64(s["size"]) };
+            return new Lancamento { Versao = new Version(3, 4, int.Parse(m.Groups[1].Value)), Instalador = Ler(arq, Setup), Portatil = Ler(arq, Avulso) };
+        }
+
+        static Arquivo Ler(List<Dictionary<string, object>> arq, string nome)
+        {
+            var s = arq.FirstOrDefault(a => a["name"] as string == nome) ?? throw new Aviso($"O arquivo {nome} não está na página de downloads.");
+            var l = new Arquivo { Nome = nome, Url = s["browser_download_url"] as string, Tamanho = Convert.ToInt64(s["size"]) };
             if (l.Url == null || !l.Url.StartsWith($"{Ambiente.Baixar}/{Ambiente.RepoOn}/releases/download/", StringComparison.OrdinalIgnoreCase)) throw new Aviso("O endereço do download não é o oficial. Nada foi baixado.");
             var dig = Regex.Match(s.TryGetValue("digest", out var g) ? g as string ?? "" : "", "^sha256:([0-9a-fA-F]{64})$");
-            if (!dig.Success) throw new Aviso("Não achei a soma de verificação do instalador. Tente mais tarde.");
+            if (!dig.Success) throw new Aviso("Não achei a soma de verificação do GameModeOn. Tente mais tarde.");
             l.Sha = dig.Groups[1].Value;
             return l;
         }
@@ -126,11 +142,11 @@ namespace GameModeHub
         }
 
         // ---------- baixar e instalar ----------
-        public static async Task<string> Baixar(Lancamento l, IProgress<long> progresso, CancellationToken ct)
+        public static async Task<string> Baixar(Arquivo l, IProgress<long> progresso, CancellationToken ct)
         {
             var pasta = Path.Combine(Path.GetTempPath(), "GameModeHub-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             Directory.CreateDirectory(pasta);
-            var arq = Path.Combine(pasta, Setup);
+            var arq = Path.Combine(pasta, l.Nome);
             try
             {
                 using var sha = SHA256.Create();

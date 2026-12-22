@@ -9,7 +9,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>GameModeHub</RootNamespace>
     <AssemblyName>GameModeHub</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>GameModeHub</Product>
     <Company>e_Almeida25</Company>
     <Description>GameModeHub: central de downloads do GameModeOn, GameModeLauncher e GameModeSync</Description>
@@ -29,6 +29,7 @@
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Web" />
+    <Reference Include="Microsoft.CSharp" />
     <Resource Include="icone.ico" />
   </ItemGroup>
 </Project>

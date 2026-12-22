@@ -1,6 +1,7 @@
 // ======================================================================================================
 //  ARQUIVO: MainWindow.xaml.cs
 //  As três telas: Central (cartões), Escolhas (chaves do GameModeOn) e Andamento (baixar, conferir, instalar, abrir).
+//  Jeito: instalado (GameModeOn-Setup.exe) ou portátil (GameModeOn.exe numa pasta, Portatil.cs). _alvo = o GameModeOn do jeito marcado na tela de escolhas.
 //  Botão do cartão: BAIXAR (não instalado), ATUALIZAR (versão velha) ou ABRIR. "Mudar as escolhas" grava só o hub-setup.json, sem baixar nada.
 // ======================================================================================================
 using System;
@@ -25,7 +26,9 @@ namespace GameModeHub
 
         List<Escolha> _lista;
         readonly List<(Escolha e, CheckBox chave, TextBlock porque)> _chaves = new();
-        Lancamento _ultima; Instalado _tem;
+        Lancamento _ultima; Instalado _tem, _alvo;
+        bool _portatil; string _pasta;
+        Arquivo _arquivo => _portatil ? _ultima?.Portatil : _ultima?.Instalador;
         CancellationTokenSource _cancelar;
         Action _andPrincipal, _andSecundario;
         bool _baixarPrecisa, _trabalhando;
@@ -69,7 +72,7 @@ namespace GameModeHub
             _tem = Instalador.GameModeOn();
             bool velho = _tem != null && _ultima != null && _tem.Versao < _ultima.Versao;
             _baixarPrecisa = _tem == null || velho;
-            TxtEstado.Text = _tem == null ? "DISPONÍVEL" : velho ? $"VERSÃO {_ultima.Versao} DISPONÍVEL" : $"INSTALADO  ·  {_tem.Versao}";
+            TxtEstado.Text = _tem == null ? "DISPONÍVEL" : velho ? $"VERSÃO {_ultima.Versao} DISPONÍVEL" : $"{(_tem.Portatil ? "PORTÁTIL" : "INSTALADO")}  ·  {_tem.Versao}";
             TxtPrincipal.Text = _tem == null ? "BAIXAR" : velho ? "ATUALIZAR" : "ABRIR";
             AutomationProperties.SetName(BtnPrincipal, TxtPrincipal.Text + " GameModeOn");
             IconeBaixar.Visibility = _baixarPrecisa ? Visibility.Visible : Visibility.Collapsed;
@@ -99,24 +102,71 @@ namespace GameModeHub
         // ================= ESCOLHAS =================
         void MostrarEscolhas()
         {
+            (_portatil, _pasta) = Portatil.Lembrado();
+            if (_tem != null) _portatil = _tem.Portatil;
+            _montando = true; RdPortatil.IsChecked = _portatil; RdInstalar.IsChecked = !_portatil; _montando = false;
+            LerChaves(); VerJeito();
+            RolarEscolhas.ScrollToTop();
+            Mostrar(TelaEscolhas); (_portatil ? RdPortatil : RdInstalar).Focus();
+        }
+
+        /// <summary>Mostra as chaves como estão no GameModeOn do jeito marcado (o portátil tem as configurações dele).</summary>
+        void LerChaves()
+        {
+            _alvo = _portatil ? Portatil.Achar(_pasta) : Instalador.NoPc();
             _lista = Escolhas.Lista();
-            bool? launcherAntes = Escolhas.LerAtuais(_lista);   // null = primeira vez
+            bool? launcherAntes = Escolhas.LerAtuais(_lista, _portatil ? _alvo?.Dados : null);   // null = primeira vez
             bool jaUsa = launcherAntes != null, achou = Instalador.TemLauncher();
             TxtSubEscolhas.Text = jaUsa ? "As chaves estão como no seu GameModeOn de hoje. Seus modos e perfis não mudam."
                                         : "Deixe ligado só o que você vai usar. Dá para mudar depois no app, em Geral → Opções de instalação.";
             // quem já tinha respondido vê a resposta; senão, vale o que está instalado no PC
             _montando = true; ChkLauncher.IsChecked = launcherAntes == true || achou; _montando = false;
             if (ChkLauncher.IsChecked == true && launcherAntes != true) Escolhas.ComLauncher(_lista, true);
-            BtnConfirmar.Content = _baixarPrecisa ? "Baixar e instalar" : "Salvar as escolhas";
-            MontarChaves(); AtualizarChaves(achou);
-            RolarEscolhas.ScrollToTop();
-            Mostrar(TelaEscolhas); ChkLauncher.Focus();
+            _achouLauncher = achou;
+            MontarChaves();
+        }
+
+        // ---------- instalar ou portátil ----------
+        void Jeito_Mudou(object s, RoutedEventArgs e)
+        {
+            if (_montando || _portatil == (RdPortatil.IsChecked == true)) return;
+            _portatil = !_portatil; TrocouAlvo();
+        }
+
+        void BtnPasta_Click(object s, RoutedEventArgs e)
+        {
+            string nova;
+            try { nova = Portatil.EscolherPasta(new WindowInteropHelper(this).Handle); }
+            catch (Exception ex) { Ambiente.Anotar("Escolher pasta: " + ex); return; }
+            if (nova != null) { _pasta = nova; TrocouAlvo(); }
+        }
+
+        /// <summary>Se já existe um GameModeOn ali, as chaves passam a ser as dele; senão, o que a pessoa já marcou continua.</summary>
+        void TrocouAlvo()
+        {
+            _alvo = _portatil ? Portatil.Achar(_pasta) : Instalador.NoPc();
+            if (_alvo != null) LerChaves();
+            VerJeito();
+        }
+
+        void VerJeito()
+        {
+            _baixarPrecisa = _alvo == null || _alvo.Versao < Instalador.PrimeiraComEscolhas || (_ultima != null && _alvo.Versao < _ultima.Versao);
+            CaixaPasta.Visibility = _portatil ? Visibility.Visible : Visibility.Collapsed;
+            TxtPasta.Text = _pasta;
+            var outro = _alvo != null ? null : _portatil ? Instalador.NoPc() : Portatil.Achar(_pasta);
+            TxtJeito.Text = outro == null ? "" : _portatil ? "O GameModeOn instalado continua no PC. Seus modos e perfis são copiados para o portátil."
+                                                          : "O portátil continua na pasta dele, com as configurações de lá.";
+            TxtJeito.Visibility = outro == null ? Visibility.Collapsed : Visibility.Visible;
+            BtnConfirmar.Content = !_baixarPrecisa ? "Salvar as escolhas" : _portatil ? "Baixar portátil" : "Baixar e instalar";
+            foreach (var (e, chave, _) in _chaves) if (e.Id == "atalho") chave.Visibility = _baixarPrecisa ? Visibility.Visible : Visibility.Collapsed;
+            AtualizarChaves(null);
         }
 
         void MontarChaves()
         {
             _chaves.Clear(); ColunaA.Children.Clear(); ColunaB.Children.Clear();
-            foreach (var g in _lista.Where(e => e.Id != "atalho" || _baixarPrecisa).GroupBy(e => e.Grupo))
+            foreach (var g in _lista.GroupBy(e => e.Grupo))
             {
                 var coluna = g.Key is Escolhas.Telas or Escolhas.Geral ? ColunaA : ColunaB;
                 var dentro = new StackPanel();
@@ -160,7 +210,7 @@ namespace GameModeHub
                 porque.Visibility = tem ? Visibility.Visible : Visibility.Collapsed;
                 porque.Text = e.Ligada ? "Ligado nos dois. " + e.Launcher : "Desligado. " + e.Launcher;
             }
-            TxtResumo.Text = _baixarPrecisa ? (_ultima != null ? $"GameModeOn {_ultima.Versao}  ·  {Mb(_ultima.Tamanho)}" : "") : "Vale quando o GameModeOn abrir.";
+            TxtResumo.Text = _baixarPrecisa ? (_ultima != null ? $"GameModeOn {_ultima.Versao}  ·  {Mb(_arquivo.Tamanho)}" : "") : "Vale quando o GameModeOn abrir.";
         }
 
         void BtnVoltar_Click(object s, RoutedEventArgs e) => Mostrar(TelaCentral);
@@ -169,7 +219,7 @@ namespace GameModeHub
         void SalvarEscolhas()
         {
             if (Instalador.GameModeOnAberto()) { PedirFechar("Para as escolhas valerem", SalvarEscolhas); return; }
-            try { Escolhas.Gravar(_lista, ChkLauncher.IsChecked == true); }
+            try { Escolhas.Gravar(_lista, ChkLauncher.IsChecked == true, _alvo.Dados); Portatil.Lembrar(_portatil, _pasta); }
             catch (Exception ex) { Ambiente.Anotar("Gravar: " + ex); Andamento("Não consegui salvar", ex.Message, "Tentar de novo", SalvarEscolhas, "Voltar", () => Mostrar(TelaEscolhas)); return; }
             Andamento("Escolhas salvas", "Elas valem assim que o GameModeOn abrir.", "Abrir o GameModeOn", () => { Mostrar(TelaCentral); AbrirOn(); }, "Voltar à central", () => Mostrar(TelaCentral));
         }
@@ -199,38 +249,42 @@ namespace GameModeHub
             void DeNovo() => _ = BaixarInstalar();
             void Voltar() => Mostrar(TelaEscolhas);
             _trabalhando = true;
-            string setup = null;
+            string setup = null, porque = _portatil ? "Para continuar" : "Para instalar";
             try
             {
                 if (_ultima == null && !await Conferir()) throw new Aviso("Não consegui falar com o GitHub, de onde o GameModeOn é baixado. Confira a internet e tente de novo.");
-                if (Instalador.GameModeOnAberto()) { PedirFechar("Para instalar", DeNovo); return; }
+                if (Instalador.GameModeOnAberto()) { PedirFechar(porque, DeNovo); return; }
 
+                var arquivo = _arquivo;
                 _cancelar = new CancellationTokenSource();
                 Andamento("Baixando o GameModeOn", "Pode deixar esta janela aberta e continuar usando o PC.", null, null, "Cancelar", () => _cancelar?.Cancel(), true);
-                TxtAndConta.Text = $"0 de {Mb(_ultima.Tamanho)}";
+                TxtAndConta.Text = $"0 de {Mb(arquivo.Tamanho)}";
                 var prog = new Progress<long>(n =>
                 {
                     if (_cancelar == null) return;
-                    double f = Math.Min(1, n / (double)Math.Max(1, _ultima.Tamanho));
-                    Barra.Width = Trilho.ActualWidth * f; TxtAndConta.Text = $"{Mb(n)} de {Mb(_ultima.Tamanho)}  ·  {f * 100:0}%";
+                    double f = Math.Min(1, n / (double)Math.Max(1, arquivo.Tamanho));
+                    Barra.Width = Trilho.ActualWidth * f; TxtAndConta.Text = $"{Mb(n)} de {Mb(arquivo.Tamanho)}  ·  {f * 100:0}%";
                 });
                 var ct = _cancelar.Token;
-                setup = await Task.Run(() => Instalador.Baixar(_ultima, prog, ct));
+                setup = await Task.Run(() => Instalador.Baixar(arquivo, prog, ct));
                 _cancelar = null;
 
                 // o app pode ter sido aberto durante o download
-                if (Instalador.GameModeOnAberto()) { PedirFechar("Para instalar", DeNovo); return; }
-                Andamento("Instalando", "Leva menos de um minuto.", null, null, null, null, true);
+                if (Instalador.GameModeOnAberto()) { PedirFechar(porque, DeNovo); return; }
+                Andamento(_portatil ? "Montando a pasta" : "Instalando", "Leva menos de um minuto.", null, null, null, null, true);
                 Barra.Width = 140;
                 Barra.BeginAnimation(MarginProperty, new ThicknessAnimation(new Thickness(-140, 0, 0, 0), new Thickness(520, 0, 0, 0), TimeSpan.FromSeconds(1.3)) { RepeatBehavior = RepeatBehavior.Forever });
-                await Instalador.Instalar(setup, _lista.First(e => e.Id == "atalho").Ligada);
-                _tem = Instalador.GameModeOn();
-                if (_tem == null) throw new Aviso("O instalador terminou, mas não achei o GameModeOn no PC. Tente de novo.");
+                bool atalho = _lista.First(e => e.Id == "atalho").Ligada;
+                if (_portatil) { var pasta = _pasta; await Task.Run(() => Portatil.Montar(setup, pasta)); _alvo = Portatil.Achar(_pasta); }
+                else { await Instalador.Instalar(setup, atalho); _alvo = Instalador.NoPc(); }
+                if (_alvo == null) throw new Aviso("Terminou, mas não achei o GameModeOn no PC. Tente de novo.");
+                _tem = _alvo; Portatil.Lembrar(_portatil, _pasta);
+                if (_portatil) { if (atalho) Portatil.CriarAtalho(_tem.Exe); Portatil.TirarInicioAntigo(); }
 
                 bool leEscolhas = _tem.Versao >= Instalador.PrimeiraComEscolhas;
-                if (leEscolhas) Escolhas.Gravar(_lista, ChkLauncher.IsChecked == true);
-                Ambiente.Anotar($"GameModeOn {_tem.Versao} instalado");
-                Andamento("Tudo pronto!", $"O GameModeOn {_tem.Versao} está instalado" + (leEscolhas ? " com as suas escolhas. Para mudar depois, abra Geral → Opções de instalação." : ". Esta versão ainda não lê as escolhas daqui: ajuste em Geral, dentro do app."),
+                if (leEscolhas) Escolhas.Gravar(_lista, ChkLauncher.IsChecked == true, _tem.Dados);
+                Ambiente.Anotar($"GameModeOn {_tem.Versao} " + (_portatil ? "portátil em " + _pasta : "instalado"));
+                Andamento("Tudo pronto!", $"O GameModeOn {_tem.Versao} está {(_portatil ? "em " + _pasta : "instalado")}" + (leEscolhas ? " com as suas escolhas. Para mudar depois, abra Geral → Opções de instalação." : ". Esta versão ainda não lê as escolhas daqui: ajuste em Geral, dentro do app."),
                     "Abrir o GameModeOn", () => { Mostrar(TelaCentral); AbrirOn(); }, "Voltar à central", () => Mostrar(TelaCentral));
             }
             catch (OperationCanceledException) when (_cancelar?.IsCancellationRequested == true) { Mostrar(TelaEscolhas); }
@@ -274,6 +328,8 @@ namespace GameModeHub
             Grade.ColumnDefinitions[1].Width = new GridLength(uma ? 0 : 20);
             Grade.ColumnDefinitions[2].Width = uma ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
             if (Grade.RowDefinitions.Count == 0) { Grade.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); Grade.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); }
+            GradeJeito.ColumnDefinitions[1].Width = Grade.ColumnDefinitions[1].Width; GradeJeito.ColumnDefinitions[2].Width = Grade.ColumnDefinitions[2].Width;
+            Grid.SetColumn(RdPortatil, uma ? 0 : 2); Grid.SetRow(RdPortatil, uma ? 1 : 0); RdPortatil.Margin = new Thickness(0, uma ? 12 : 0, 0, 0);
             Grid.SetColumn(ColunaB, uma ? 0 : 2); Grid.SetRow(ColunaB, uma ? 1 : 0);
         }
     }

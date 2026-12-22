@@ -22,6 +22,9 @@ namespace GameModeHub
         public static readonly string AppData = Var("GMHUB_APPDATA", Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
         static readonly string LocalData = Var("GMHUB_LOCAL", Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         public static readonly string IdOn = Var("GMHUB_IDON", "{2B8E5C74-1A93-4D6F-8E05-C3A9F7D24B61}_is1");
+        public static readonly string Documentos = Var("GMHUB_DOCS", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+        public static readonly string Mesa = Var("GMHUB_MESA", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+        public static readonly string ChaveRun = Var("GMHUB_RUN", @"Software\Microsoft\Windows\CurrentVersion\Run");
         /// <summary>Mutex do GameModeOn: o novo e o de quando ele se chamava GameModeHub.</summary>
         public static readonly string[] MutexOn = { "GameModeOn.Unica" + Sufixo, "GameModeHub.Unica" + Sufixo };
 
