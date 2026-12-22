@@ -9,7 +9,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>GameModeHub</RootNamespace>
     <AssemblyName>GameModeHub</AssemblyName>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>GameModeHub</Product>
     <Company>e_Almeida25</Company>
     <Description>GameModeHub: central de downloads do GameModeOn, GameModeLauncher e GameModeSync</Description>
