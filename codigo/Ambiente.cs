@@ -15,8 +15,8 @@ namespace GameModeHub
 #else
         static string Var(string nome, string normal) => normal;
 #endif
-        /// <summary>RepoOn = depósito com os .exe do GameModeOn (a página do GameModeOn mostra só o Hub).</summary>
-        public const string RepoOn = "enzoleite78-svg/GameModeOn-Arquivos", RepoLauncher = "enzoleite78-svg/GameModeLauncher", RepoHub = "enzoleite78-svg/GameModeHub";
+        /// <summary>RepoOn e RepoLauncher = depósitos com os .exe (a página de cada programa mostra só o Hub).</summary>
+        public const string RepoOn = "enzoleite78-svg/GameModeOn-Arquivos", RepoLauncher = "enzoleite78-svg/GameModeLauncher-Arquivos", RepoHub = "enzoleite78-svg/GameModeHub";
         public static readonly string Sufixo = Var("GMHUB_SUFIXO", "");
         public static readonly string Api = Var("GMHUB_API", "https://api.github.com");
         public static readonly string Baixar = Var("GMHUB_BAIXAR", "https://github.com");
