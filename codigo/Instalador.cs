@@ -123,6 +123,7 @@ namespace GameModeHub
 
         public static async Task Instalar(Programa qual, string setup, bool atalho)
         {
+            if (qual.Colocar != null) { await Task.Run(() => qual.Colocar(setup, atalho)); return; }
             var parametros = qual.Parametros(atalho, qual.NoPc() != null);
             Process p;
             try { p = Process.Start(new ProcessStartInfo(setup, parametros) { UseShellExecute = false }); }

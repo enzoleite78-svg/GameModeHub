@@ -1,7 +1,7 @@
 // ======================================================================================================
 //  ARQUIVO: Programas.cs
 //  O que muda de um programa para outro: depósito, versão, arquivos, onde fica, se está aberto e como instala.
-//  Para ligar o cartão de outro programa (GameModeSync): uma descrição aqui, uma lista em Escolhas.cs e o cartão no MainWindow.xaml.
+//  Para ligar o cartão de outro programa: uma descrição aqui, uma lista em Escolhas.cs e o cartão no MainWindow.xaml.
 // ======================================================================================================
 using System;
 using System.Collections.Generic;
@@ -28,6 +28,8 @@ namespace GameModeHub
         public Func<bool> Aberto;
         /// <summary>Parâmetros do instalador silencioso (atalho na mesa, já estava instalado).</summary>
         public Func<bool, bool, string> Parametros;
+        /// <summary>Programa sem instalador: põe o .exe baixado no lugar (arquivo, atalho na mesa). null = roda o instalador.</summary>
+        public Action<string, bool> Colocar;
         public string ComoFechar, OndeMudar, SubNovo, SubJaUsa;
         public Func<List<Escolha>> Lista;
 
@@ -71,7 +73,22 @@ namespace GameModeHub
             Lista = Escolhas.ListaLauncher,
         };
 
-        public static readonly Programa[] Todos = { On, Launcher };
+        public static readonly Programa Sync = new()
+        {
+            Nome = "GameModeSync", Repo = Ambiente.RepoSync,
+            // ainda é beta: a tag é v0.16.0-beta
+            DaTag = t => Regex.Match(t, @"^v(\d+\.\d+\.\d+)(-beta)?$") is { Success: true } m ? Version.Parse(m.Groups[1].Value) : null,
+            Setup = v => "GameModeSync.exe",
+            PrimeiraComEscolhas = new(0, 0, 0),   // quem aplica as escolhas é o próprio Hub
+            NoPc = Avulso.NoPc, NoCartao = Avulso.NoPc, Aberto = Avulso.EstaAberto, Colocar = Avulso.Colocar,
+            ComoFechar = "Perto do relógio, clique com o botão direito no ícone dele e escolha Sair.",
+            OndeMudar = "volte aqui ou abra o app",
+            SubNovo = "Depois de instalar, abra e entre na sua conta do Google. Os outros aparelhos usam a mesma conta.",
+            SubJaUsa = "As chaves estão como no seu PC de hoje. Suas contas e saves não mudam.",
+            Lista = Escolhas.ListaSync,
+        };
+
+        public static readonly Programa[] Todos = { On, Launcher, Sync };
 
         const string Desinstalar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall";
 

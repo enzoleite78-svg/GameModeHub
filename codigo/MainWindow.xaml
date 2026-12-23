@@ -102,26 +102,35 @@
             </Border>
           </Grid>
 
-          <!-- GameModeSync -->
-          <Border Width="300" Height="386" Margin="13" CornerRadius="17" BorderBrush="{StaticResource Linha}" BorderThickness="1" Background="{StaticResource Cartao}" Padding="27,27,27,27">
-            <DockPanel>
-              <TextBlock DockPanel.Dock="Bottom" Text="Ainda não disponível" Foreground="{StaticResource Apagado}" HorizontalAlignment="Center" Margin="0,0,0,14"/>
-              <StackPanel>
-                <Viewbox Height="90">
-                  <Canvas Width="92" Height="90">
-                    <Path Data="M 9,40 A 34,34 0 0 1 70,25 M 74,8 V 28 H 54 M 36,78 A 34,34 0 0 1 11,58 M 7,76 V 55 H 27" Stroke="#566074" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-                    <Path Data="M 56,80 H 78 C 91,80 91,64 80,63 C 79,49 60,47 57,59 C 45,59 44,80 56,80 Z" Stroke="#566074" StrokeThickness="6" StrokeLineJoin="Round"/>
-                  </Canvas>
-                </Viewbox>
-                <TextBlock Text="GameModeSync" FontSize="23" FontWeight="Bold" Foreground="{StaticResource Suave}" HorizontalAlignment="Center" Margin="0,14,0,0"/>
-                <Border CornerRadius="9" Background="{StaticResource AmbarSuave}" BorderBrush="{StaticResource AmbarBorda}" BorderThickness="1" Padding="15,5" HorizontalAlignment="Center" Margin="0,10,0,0">
-                  <StackPanel><TextBlock Text="EM BREVE" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ambar}" HorizontalAlignment="Center"/>
-                    <TextBlock Text="Ainda está por vir" FontSize="12.5" Foreground="{StaticResource Suave}"/></StackPanel>
-                </Border>
-                <TextBlock Text="Seus saves sincronizados entre os aparelhos." Foreground="{StaticResource Suave}" TextAlignment="Center" Margin="0,12,0,0"/>
-              </StackPanel>
-            </DockPanel>
-          </Border>
+          <!-- GameModeSync (só o de Windows) -->
+          <Grid Width="300" Height="386" Margin="13">
+            <Border CornerRadius="17" BorderBrush="{StaticResource Verde}" BorderThickness="2" Background="{StaticResource Fundo}">
+              <Border.Effect><DropShadowEffect Color="#00E676" BlurRadius="30" ShadowDepth="0" Opacity="0.38"/></Border.Effect></Border>
+            <Border CornerRadius="17" BorderBrush="{StaticResource Verde}" BorderThickness="2" Background="{StaticResource Cartao}" Padding="26,26,26,16">
+              <DockPanel>
+                <Button x:Name="BtnSecundarioS" DockPanel.Dock="Bottom" Style="{StaticResource BtnTexto}" Content="Mudar as escolhas" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                <Button x:Name="BtnPrincipalS" DockPanel.Dock="Bottom" Style="{StaticResource BtnVerde}">
+                  <StackPanel Orientation="Horizontal">
+                    <Path x:Name="IconeBaixarS" Data="{StaticResource GBaixar}" Stroke="{StaticResource SobreVerde}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="20" Height="20" Stretch="Uniform" Margin="0,0,10,0"/>
+                    <TextBlock x:Name="TxtPrincipalS" Text="BAIXAR"/>
+                  </StackPanel>
+                </Button>
+                <StackPanel>
+                  <Viewbox Height="90">
+                    <Canvas Width="92" Height="90">
+                      <Path Data="M 9,40 A 34,34 0 0 1 70,25 M 74,8 V 28 H 54 M 36,78 A 34,34 0 0 1 11,58 M 7,76 V 55 H 27" Stroke="{StaticResource Verde}" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                      <Path Data="M 56,80 H 78 C 91,80 91,64 80,63 C 79,49 60,47 57,59 C 45,59 44,80 56,80 Z" Stroke="{StaticResource Verde}" StrokeThickness="6" StrokeLineJoin="Round"/>
+                    </Canvas>
+                  </Viewbox>
+                  <TextBlock Text="GameModeSync" FontSize="23" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                  <Border CornerRadius="13" Background="{StaticResource VerdeSuave}" BorderBrush="{StaticResource VerdeBorda}" BorderThickness="1" Padding="13,4" HorizontalAlignment="Center" Margin="0,10,0,0">
+                    <TextBlock x:Name="TxtEstadoS" Text="DISPONÍVEL" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Verde}"/>
+                  </Border>
+                  <TextBlock Text="Seus saves sincronizados entre os aparelhos." Foreground="{StaticResource Suave}" TextAlignment="Center" Margin="0,12,0,0"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </Grid>
         </WrapPanel>
       </StackPanel>
     </ScrollViewer>

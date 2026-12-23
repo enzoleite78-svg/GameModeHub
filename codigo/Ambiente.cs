@@ -15,8 +15,8 @@ namespace GameModeHub
 #else
         static string Var(string nome, string normal) => normal;
 #endif
-        /// <summary>RepoOn e RepoLauncher = depósitos com os .exe (a página de cada programa mostra só o Hub).</summary>
-        public const string RepoOn = "enzoleite78-svg/GameModeOn-Arquivos", RepoLauncher = "enzoleite78-svg/GameModeLauncher-Arquivos", RepoHub = "enzoleite78-svg/GameModeHub";
+        /// <summary>RepoOn, RepoLauncher e RepoSync = depósitos com os .exe (a página de cada programa mostra só o Hub).</summary>
+        public const string RepoOn = "enzoleite78-svg/GameModeOn-Arquivos", RepoLauncher = "enzoleite78-svg/GameModeLauncher-Arquivos", RepoSync = "enzoleite78-svg/GameModeSync-Arquivos", RepoHub = "enzoleite78-svg/GameModeHub";
         public static readonly string Sufixo = Var("GMHUB_SUFIXO", "");
         public static readonly string Api = Var("GMHUB_API", "https://api.github.com");
         public static readonly string Baixar = Var("GMHUB_BAIXAR", "https://github.com");
@@ -27,6 +27,9 @@ namespace GameModeHub
         public static readonly string IdLauncher = Var("GMHUB_IDLAUNCHER", "1e734743-bdeb-5f27-a031-f99386cf0d31");
         public static readonly string Documentos = Var("GMHUB_DOCS", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
         public static readonly string Mesa = Var("GMHUB_MESA", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+        public static readonly string Menu = Var("GMHUB_MENU", Environment.GetFolderPath(Environment.SpecialFolder.Programs));
+        public static readonly string ProcessoSync = Var("GMHUB_PROCSYNC", "GameModeSync");
+        public static string Programas => Path.Combine(LocalData, "Programs");
         public static readonly string ChaveRun = Var("GMHUB_RUN", @"Software\Microsoft\Windows\CurrentVersion\Run");
         /// <summary>Mutex do GameModeOn: o novo e o de quando ele se chamava GameModeHub.</summary>
         public static readonly string[] MutexOn = { "GameModeOn.Unica" + Sufixo, "GameModeHub.Unica" + Sufixo };
@@ -36,6 +39,13 @@ namespace GameModeHub
         public static string DadosOnAntigo => Path.Combine(AppData, "GameModeHub");
 
         public static string DadosLauncher => Path.Combine(AppData, "GameModeLauncher");
+
+        /// <summary>O launcher abre o Hub por aqui quando sai versão nova dele (src/main/updateRuntime.ts, findHub).</summary>
+        public static void LembrarHub()
+        {
+            try { Directory.CreateDirectory(PastaDados); File.WriteAllText(Path.Combine(PastaDados, "hub.txt"), System.Reflection.Assembly.GetExecutingAssembly().Location, new System.Text.UTF8Encoding(false)); }
+            catch (Exception ex) { Anotar("Lembrar o Hub: " + ex.Message); }
+        }
 
         public static void Anotar(string texto)
         {

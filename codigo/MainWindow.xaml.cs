@@ -38,13 +38,15 @@ namespace GameModeHub
         Action _andPrincipal, _andSecundario;
         bool _baixarPrecisa, _trabalhando;
 
-        public MainWindow()
+        /// <param name="pedido">Programa que pediu para ser atualizado (null = ninguém).</param>
+        public MainWindow(string pedido = null)
         {
             InitializeComponent();
             _cartoes = new[]
             {
                 new Cartao { P = Programas.On, Principal = BtnPrincipal, Secundario = BtnSecundario, Texto = TxtPrincipal, Estado = TxtEstado, Icone = IconeBaixar },
                 new Cartao { P = Programas.Launcher, Principal = BtnPrincipalL, Secundario = BtnSecundarioL, Texto = TxtPrincipalL, Estado = TxtEstadoL, Icone = IconeBaixarL },
+                new Cartao { P = Programas.Sync, Principal = BtnPrincipalS, Secundario = BtnSecundarioS, Texto = TxtPrincipalS, Estado = TxtEstadoS, Icone = IconeBaixarS },
             };
             foreach (var c in _cartoes)
             {
@@ -54,7 +56,13 @@ namespace GameModeHub
             TxtRodape.Text = $"GameModeHub {Instalador.VersaoHub}  ©  Todos os direitos reservados";
             SourceInitialized += (s, e) => { int sim = 1, cor = 0x211814; var h = new WindowInteropHelper(this).Handle; DwmSetWindowAttribute(h, 20, ref sim, 4); DwmSetWindowAttribute(h, 35, ref cor, 4); };
             Loaded += async (s, e) => { AtualizarCartoes(); BtnPrincipal.Focus(); if (await Instalador.HubNovo() != null) BtnHubNovo.Visibility = Visibility.Visible; };
-            Loaded += async (s, e) => await Conferir();
+            Loaded += async (s, e) =>
+            {
+                await Conferir();
+                var p = Programas.Todos.FirstOrDefault(x => x.Nome == pedido);
+                if (p == null || !TelaCentral.IsVisible) return;
+                _p = p; if (p.Velho) MostrarEscolhas(); else Mostrar(TelaCentral);
+            };
             Activated += (s, e) => { if (TelaCentral.IsVisible) AtualizarCartoes(); };
             Closing += (s, e) =>
             {
@@ -140,6 +148,7 @@ namespace GameModeHub
             _alvo = _portatil ? Portatil.Achar(_pasta) : _p.NoPc();
             _lista = _p.Lista();
             if (_p == Programas.Launcher) { TxtSubEscolhas.Text = Escolhas.LerLauncher(_lista, Ambiente.DadosLauncher) ? _p.SubJaUsa : _p.SubNovo; MontarChaves(); return; }
+            if (_p == Programas.Sync) { TxtSubEscolhas.Text = Avulso.Ler(_lista) ? _p.SubJaUsa : _p.SubNovo; MontarChaves(); return; }
             bool? launcherAntes = Escolhas.LerAtuais(_lista, _portatil ? _alvo?.Dados : null);   // null = primeira vez
             bool jaUsa = launcherAntes != null, achou = Programas.TemLauncher();
             TxtSubEscolhas.Text = jaUsa ? _p.SubJaUsa : _p.SubNovo;
@@ -234,23 +243,27 @@ namespace GameModeHub
                 porque.Visibility = tem ? Visibility.Visible : Visibility.Collapsed;
                 porque.Text = e.Ligada ? "Ligado nos dois. " + e.Launcher : "Desligado. " + e.Launcher;
             }
-            TxtResumo.Text = _baixarPrecisa ? (_p.Ultima != null ? $"{_p.Nome} {_p.Ultima.Versao}  ·  {Mb(_arquivo.Tamanho)}" : "") : $"Vale quando o {_p.Nome} abrir.";
+            TxtResumo.Text = _baixarPrecisa ? (_p.Ultima != null ? $"{_p.Nome} {_p.Ultima.Versao}  ·  {Mb(_arquivo.Tamanho)}" : "") : _p == Programas.Sync ? "Vale na hora." : $"Vale quando o {_p.Nome} abrir.";
         }
 
         void BtnVoltar_Click(object s, RoutedEventArgs e) => Mostrar(TelaCentral);
         async void BtnConfirmar_Click(object s, RoutedEventArgs e) { if (_baixarPrecisa) await BaixarInstalar(); else SalvarEscolhas(); }
 
-        void GravarEscolhas(string dados) => Escolhas.Gravar(_p == Programas.Launcher ? Escolhas.JsonLauncher(_lista) : Escolhas.Json(_lista, ChkLauncher.IsChecked == true), dados);
+        void GravarEscolhas(string dados)
+        {
+            if (_p == Programas.Sync) Avulso.Gravar(_lista);
+            else Escolhas.Gravar(_p == Programas.Launcher ? Escolhas.JsonLauncher(_lista) : Escolhas.Json(_lista, ChkLauncher.IsChecked == true), dados);
+        }
 
         /// <summary>O launcher guarda um perfil por pessoa e só o principal recebe as escolhas do Hub.</summary>
         string SobrePerfis => _p == Programas.Launcher && System.IO.Directory.Exists(System.IO.Path.Combine(Ambiente.DadosLauncher, "perfis")) ? " Se você usa mais de um perfil, elas valem no principal." : "";
 
         void SalvarEscolhas()
         {
-            if (_p.Aberto()) { PedirFechar("Para as escolhas valerem", SalvarEscolhas); return; }
+            if (_p != Programas.Sync && _p.Aberto()) { PedirFechar("Para as escolhas valerem", SalvarEscolhas); return; }
             try { GravarEscolhas(_alvo.Dados); if (_p.Portatil != null) Portatil.Lembrar(_portatil, _pasta); }
             catch (Exception ex) { Ambiente.Anotar("Gravar: " + ex); Andamento("Não consegui salvar", ex.Message, "Tentar de novo", SalvarEscolhas, "Voltar", () => Mostrar(TelaEscolhas)); return; }
-            Andamento("Escolhas salvas", $"Elas valem assim que o {_p.Nome} abrir." + SobrePerfis, "Abrir o " + _p.Nome, () => { Mostrar(TelaCentral); AbrirPrograma(); }, "Voltar à central", () => Mostrar(TelaCentral));
+            Andamento("Escolhas salvas", (_p == Programas.Sync ? "Já está valendo." : $"Elas valem assim que o {_p.Nome} abrir.") + SobrePerfis, "Abrir o " + _p.Nome, () => { Mostrar(TelaCentral); AbrirPrograma(); }, "Voltar à central", () => Mostrar(TelaCentral));
         }
 
         void PedirFechar(string porque, Action depois) =>

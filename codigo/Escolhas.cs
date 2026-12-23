@@ -69,6 +69,12 @@ namespace GameModeHub
             return lista;
         }
 
+        public static List<Escolha> ListaSync() => new()
+        {
+            new() { Id = "swindows", Grupo = Geral, Nome = "Abrir junto com o Windows", Detalhe = "Fica escondido perto do relógio e cuida dos saves sozinho.", Padrao = true },
+            new() { Id = "atalho", Grupo = Geral, Nome = "Atalho na área de trabalho", Detalhe = "Cria o ícone do GameModeSync.", Padrao = true },
+        };
+
         static List<Escolha> ListaOn() => new()
         {
             new() { Id = "hdr", Grupo = Telas, Nome = "HDR automático nos jogos", Detalhe = "Liga o HDR quando um jogo abre e desliga quando ele fecha. Ligue se a sua tela tem HDR.", Parte = "features", Campo = "hdr",
