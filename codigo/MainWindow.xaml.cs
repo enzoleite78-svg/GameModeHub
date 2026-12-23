@@ -1,6 +1,7 @@
 // ======================================================================================================
 //  ARQUIVO: MainWindow.xaml.cs
-//  As três telas: Central (cartões), Escolhas (chaves do GameModeOn) e Andamento (baixar, conferir, instalar, abrir).
+//  As três telas: Central (cartões), Escolhas (chaves do programa _p) e Andamento (baixar, conferir, instalar, abrir).
+//  O que é de cada programa vem de Programas.cs; aqui só a parte portátil é exclusiva do GameModeOn.
 //  Jeito: instalado (GameModeOn-Setup.exe) ou portátil (GameModeOn.exe numa pasta, Portatil.cs). _alvo = o GameModeOn do jeito marcado na tela de escolhas.
 //  Botão do cartão: BAIXAR (não instalado), ATUALIZAR (versão velha) ou ABRIR. "Mudar as escolhas" grava só o hub-setup.json, sem baixar nada.
 // ======================================================================================================
@@ -26,9 +27,13 @@ namespace GameModeHub
 
         List<Escolha> _lista;
         readonly List<(Escolha e, CheckBox chave, TextBlock porque)> _chaves = new();
-        Lancamento _ultima; Instalado _tem, _alvo;
+        /// <summary>O programa que está na tela de escolhas ou de andamento.</summary>
+        Programa _p = Programas.On;
+        sealed class Cartao { public Programa P; public Button Principal, Secundario; public TextBlock Texto, Estado; public System.Windows.Shapes.Path Icone; }
+        readonly Cartao[] _cartoes;
+        Instalado _alvo;
         bool _portatil; string _pasta;
-        Arquivo _arquivo => _portatil ? _ultima?.Portatil : _ultima?.Instalador;
+        Arquivo _arquivo => _portatil ? _p.Ultima?.Portatil : _p.Ultima?.Instalador;
         CancellationTokenSource _cancelar;
         Action _andPrincipal, _andSecundario;
         bool _baixarPrecisa, _trabalhando;
@@ -36,11 +41,21 @@ namespace GameModeHub
         public MainWindow()
         {
             InitializeComponent();
+            _cartoes = new[]
+            {
+                new Cartao { P = Programas.On, Principal = BtnPrincipal, Secundario = BtnSecundario, Texto = TxtPrincipal, Estado = TxtEstado, Icone = IconeBaixar },
+                new Cartao { P = Programas.Launcher, Principal = BtnPrincipalL, Secundario = BtnSecundarioL, Texto = TxtPrincipalL, Estado = TxtEstadoL, Icone = IconeBaixarL },
+            };
+            foreach (var c in _cartoes)
+            {
+                c.Principal.Click += (s, e) => { _p = c.P; AtualizarCartoes(); if (_p.PrecisaBaixar) MostrarEscolhas(); else AbrirPrograma(); };
+                c.Secundario.Click += (s, e) => { _p = c.P; AtualizarCartoes(); if (_p.PrecisaBaixar) AbrirPrograma(); else MostrarEscolhas(); };
+            }
             TxtRodape.Text = $"GameModeHub {Instalador.VersaoHub}  ©  Todos os direitos reservados";
             SourceInitialized += (s, e) => { int sim = 1, cor = 0x211814; var h = new WindowInteropHelper(this).Handle; DwmSetWindowAttribute(h, 20, ref sim, 4); DwmSetWindowAttribute(h, 35, ref cor, 4); };
-            Loaded += async (s, e) => { AtualizarCartao(); BtnPrincipal.Focus(); if (await Instalador.HubNovo() != null) BtnHubNovo.Visibility = Visibility.Visible; };
+            Loaded += async (s, e) => { AtualizarCartoes(); BtnPrincipal.Focus(); if (await Instalador.HubNovo() != null) BtnHubNovo.Visibility = Visibility.Visible; };
             Loaded += async (s, e) => await Conferir();
-            Activated += (s, e) => { if (TelaCentral.IsVisible) AtualizarCartao(); };
+            Activated += (s, e) => { if (TelaCentral.IsVisible) AtualizarCartoes(); };
             Closing += (s, e) =>
             {
                 if (_cancelar != null) { _cancelar.Cancel(); return; }
@@ -55,70 +70,79 @@ namespace GameModeHub
         Brush Cor(string nome) => (Brush)FindResource(nome);
 
         // ================= CENTRAL =================
-        async Task<bool> Conferir()
+        /// <summary>Consulta todos de uma vez. Se um falha, os outros cartões continuam funcionando.</summary>
+        async Task Conferir()
         {
             TxtRede.Text = "Conectando…"; Ponto.Fill = Cor("Apagado");
-            try { _ultima = await Instalador.UltimaDoOn(); TxtRede.Text = "Conectado"; Ponto.Fill = Cor("Verde"); AtualizarCartao(); return true; }
-            catch (Exception ex)
+            var deram = await Task.WhenAll(Programas.Todos.Select(Consultar));
+            bool algum = deram.Any(x => x == null), todos = deram.All(x => x == null);
+            TxtRede.Text = todos ? "Conectado" : algum || deram.Any(x => x is Aviso) ? "Um download indisponível" : "Sem conexão";
+            Ponto.Fill = Cor(todos ? "Verde" : "Ambar");
+            AtualizarCartoes();
+        }
+
+        /// <summary>null = deu certo.</summary>
+        async Task<Exception> Consultar(Programa p)
+        {
+            try { p.Ultima = await Instalador.UltimaDe(p); return null; }
+            catch (Exception ex) { Ambiente.Anotar($"Última versão do {p.Nome}: " + ex.Message); return ex; }
+        }
+
+        void AtualizarCartoes()
+        {
+            foreach (var c in _cartoes)
             {
-                Ambiente.Anotar("Última versão: " + ex.Message);
-                TxtRede.Text = ex is Aviso ? "Download indisponível" : "Sem conexão"; Ponto.Fill = Cor("Ambar");
-                return false;
+                var p = c.P; p.Tem = p.NoCartao();
+                bool velho = p.Velho;
+                c.Estado.Text = p.Tem == null ? "DISPONÍVEL" : velho ? $"VERSÃO {p.Ultima.Versao} DISPONÍVEL" : $"{(p.Tem.Portatil ? "PORTÁTIL" : "INSTALADO")}  ·  {p.Tem.Versao}";
+                c.Texto.Text = p.Tem == null ? "BAIXAR" : velho ? "ATUALIZAR" : "ABRIR";
+                AutomationProperties.SetName(c.Principal, c.Texto.Text + " " + p.Nome);
+                c.Icone.Visibility = p.PrecisaBaixar ? Visibility.Visible : Visibility.Collapsed;
+                c.Secundario.Content = velho ? "Abrir assim mesmo" : "Mudar as escolhas";
+                AutomationProperties.SetName(c.Secundario, c.Secundario.Content + (velho ? " o " : " do ") + p.Nome);
+                c.Secundario.Visibility = p.Tem != null && (velho || p.Tem.Versao >= p.PrimeiraComEscolhas) ? Visibility.Visible : Visibility.Collapsed;
             }
         }
 
-        void AtualizarCartao()
-        {
-            _tem = Instalador.GameModeOn();
-            bool velho = _tem != null && _ultima != null && _tem.Versao < _ultima.Versao;
-            _baixarPrecisa = _tem == null || velho;
-            TxtEstado.Text = _tem == null ? "DISPONÍVEL" : velho ? $"VERSÃO {_ultima.Versao} DISPONÍVEL" : $"{(_tem.Portatil ? "PORTÁTIL" : "INSTALADO")}  ·  {_tem.Versao}";
-            TxtPrincipal.Text = _tem == null ? "BAIXAR" : velho ? "ATUALIZAR" : "ABRIR";
-            AutomationProperties.SetName(BtnPrincipal, TxtPrincipal.Text + " GameModeOn");
-            IconeBaixar.Visibility = _baixarPrecisa ? Visibility.Visible : Visibility.Collapsed;
-            BtnSecundario.Content = velho ? "Abrir assim mesmo" : "Mudar as escolhas";
-            BtnSecundario.Visibility = _tem != null && (velho || _tem.Versao >= Instalador.PrimeiraComEscolhas) ? Visibility.Visible : Visibility.Collapsed;
-        }
-
-        void BtnPrincipal_Click(object s, RoutedEventArgs e) { AtualizarCartao(); if (_baixarPrecisa) MostrarEscolhas(); else AbrirOn(); }
-        void BtnSecundario_Click(object s, RoutedEventArgs e) { AtualizarCartao(); if (_baixarPrecisa) AbrirOn(); else MostrarEscolhas(); }
         void BtnSair_Click(object s, RoutedEventArgs e) => Close();
         void BtnHubNovo_Click(object s, RoutedEventArgs e) => Instalador.Abrir("https://github.com/" + Ambiente.RepoHub + "/releases/latest");
 
-        void AbrirOn()
+        void AbrirPrograma()
         {
-            if (_tem == null) return;
-            try { Instalador.Abrir(_tem.Exe); }
-            catch (Exception ex) { Ambiente.Anotar("Abrir: " + ex.Message); Andamento("Não consegui abrir o GameModeOn", ex.Message, "Tentar de novo", () => { Mostrar(TelaCentral); AbrirOn(); }, "Voltar", () => Mostrar(TelaCentral)); }
+            if (_p.Tem == null) return;
+            try { Instalador.Abrir(_p.Tem.Exe); }
+            catch (Exception ex) { Ambiente.Anotar("Abrir: " + ex.Message); Andamento("Não consegui abrir o " + _p.Nome, ex.Message, "Tentar de novo", () => { Mostrar(TelaCentral); AbrirPrograma(); }, "Voltar", () => Mostrar(TelaCentral)); }
         }
 
         void Mostrar(UIElement tela)
         {
             foreach (var t in new UIElement[] { TelaCentral, TelaEscolhas, TelaAndamento }) t.Visibility = t == tela ? Visibility.Visible : Visibility.Collapsed;
             Rodape.Visibility = tela == TelaEscolhas ? Visibility.Collapsed : Visibility.Visible;
-            if (tela == TelaCentral) { AtualizarCartao(); BtnPrincipal.Focus(); }
+            if (tela == TelaCentral) { AtualizarCartoes(); _cartoes.First(c => c.P == _p).Principal.Focus(); }
         }
 
         // ================= ESCOLHAS =================
         void MostrarEscolhas()
         {
-            (_portatil, _pasta) = Portatil.Lembrado();
-            if (_tem != null) _portatil = _tem.Portatil;
+            bool doisJeitos = _p.Portatil != null;
+            if (doisJeitos) { (_portatil, _pasta) = Portatil.Lembrado(); if (_p.Tem != null) _portatil = _p.Tem.Portatil; } else _portatil = false;
+            TxtTituloEscolhas.Text = "Monte o seu " + _p.Nome;
+            GradeJeito.Visibility = CartaoLauncher.Visibility = doisJeitos ? Visibility.Visible : Visibility.Collapsed;
             _montando = true; RdPortatil.IsChecked = _portatil; RdInstalar.IsChecked = !_portatil; _montando = false;
             LerChaves(); VerJeito();
             RolarEscolhas.ScrollToTop();
-            Mostrar(TelaEscolhas); (_portatil ? RdPortatil : RdInstalar).Focus();
+            Mostrar(TelaEscolhas); (doisJeitos ? _portatil ? RdPortatil : RdInstalar : (UIElement)_chaves[0].chave).Focus();
         }
 
-        /// <summary>Mostra as chaves como estão no GameModeOn do jeito marcado (o portátil tem as configurações dele).</summary>
+        /// <summary>Mostra as chaves como estão no programa (no GameModeOn, no do jeito marcado: o portátil tem as configurações dele).</summary>
         void LerChaves()
         {
-            _alvo = _portatil ? Portatil.Achar(_pasta) : Instalador.NoPc();
-            _lista = Escolhas.Lista();
+            _alvo = _portatil ? Portatil.Achar(_pasta) : _p.NoPc();
+            _lista = _p.Lista();
+            if (_p == Programas.Launcher) { TxtSubEscolhas.Text = Escolhas.LerLauncher(_lista, Ambiente.DadosLauncher) ? _p.SubJaUsa : _p.SubNovo; MontarChaves(); return; }
             bool? launcherAntes = Escolhas.LerAtuais(_lista, _portatil ? _alvo?.Dados : null);   // null = primeira vez
-            bool jaUsa = launcherAntes != null, achou = Instalador.TemLauncher();
-            TxtSubEscolhas.Text = jaUsa ? "As chaves estão como no seu GameModeOn de hoje. Seus modos e perfis não mudam."
-                                        : "Deixe ligado só o que você vai usar. Dá para mudar depois no app, em Geral → Opções de instalação.";
+            bool jaUsa = launcherAntes != null, achou = Programas.TemLauncher();
+            TxtSubEscolhas.Text = jaUsa ? _p.SubJaUsa : _p.SubNovo;
             // quem já tinha respondido vê a resposta; senão, vale o que está instalado no PC
             _montando = true; ChkLauncher.IsChecked = launcherAntes == true || achou; _montando = false;
             if (ChkLauncher.IsChecked == true && launcherAntes != true) Escolhas.ComLauncher(_lista, true);
@@ -144,22 +168,22 @@ namespace GameModeHub
         /// <summary>Se já existe um GameModeOn ali, as chaves passam a ser as dele; senão, o que a pessoa já marcou continua.</summary>
         void TrocouAlvo()
         {
-            _alvo = _portatil ? Portatil.Achar(_pasta) : Instalador.NoPc();
+            _alvo = _portatil ? Portatil.Achar(_pasta) : _p.NoPc();
             if (_alvo != null) LerChaves();
             VerJeito();
         }
 
         void VerJeito()
         {
-            _baixarPrecisa = _alvo == null || _alvo.Versao < Instalador.PrimeiraComEscolhas || (_ultima != null && _alvo.Versao < _ultima.Versao);
+            _baixarPrecisa = _alvo == null || _alvo.Versao < _p.PrimeiraComEscolhas || (_p.Ultima != null && _alvo.Versao < _p.Ultima.Versao);
             CaixaPasta.Visibility = _portatil ? Visibility.Visible : Visibility.Collapsed;
             TxtPasta.Text = _pasta;
-            var outro = _alvo != null ? null : _portatil ? Instalador.NoPc() : Portatil.Achar(_pasta);
+            var outro = _alvo != null || _p.Portatil == null ? null : _portatil ? _p.NoPc() : Portatil.Achar(_pasta);
             TxtJeito.Text = outro == null ? "" : _portatil ? "O GameModeOn instalado continua no PC. Seus modos e perfis são copiados para o portátil."
                                                           : "O portátil continua na pasta dele, com as configurações de lá.";
             TxtJeito.Visibility = outro == null ? Visibility.Collapsed : Visibility.Visible;
             BtnConfirmar.Content = !_baixarPrecisa ? "Salvar as escolhas" : _portatil ? "Baixar portátil" : "Baixar e instalar";
-            foreach (var (e, chave, _) in _chaves) if (e.Id == "atalho") chave.Visibility = _baixarPrecisa ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var (e, chave, _) in _chaves) if (e.Id == "atalho") chave.Visibility = _baixarPrecisa && (_alvo == null || _p == Programas.On) ? Visibility.Visible : Visibility.Collapsed;
             AtualizarChaves(null);
         }
 
@@ -168,7 +192,7 @@ namespace GameModeHub
             _chaves.Clear(); ColunaA.Children.Clear(); ColunaB.Children.Clear();
             foreach (var g in _lista.GroupBy(e => e.Grupo))
             {
-                var coluna = g.Key is Escolhas.Telas or Escolhas.Geral ? ColunaA : ColunaB;
+                var coluna = Escolhas.Esquerda.Contains(g.Key) ? ColunaA : ColunaB;
                 var dentro = new StackPanel();
                 bool primeira = true;
                 foreach (var e in g)
@@ -200,7 +224,7 @@ namespace GameModeHub
         void AtualizarChaves(bool? achou)
         {
             if (achou != null) _achouLauncher = achou.Value;
-            bool tem = ChkLauncher.IsChecked == true;
+            bool tem = _p == Programas.On && ChkLauncher.IsChecked == true;
             TxtLauncher.Text = tem ? (_achouLauncher ? "Encontrei ele neste PC. " : "") + "Desliguei aqui o que ele já faz, para os dois não brigarem. Se preferir, ligue de novo."
                                    : "Ligue para tirar do GameModeOn o que o GameModeLauncher já faz.";
             foreach (var (e, chave, porque) in _chaves)
@@ -210,22 +234,27 @@ namespace GameModeHub
                 porque.Visibility = tem ? Visibility.Visible : Visibility.Collapsed;
                 porque.Text = e.Ligada ? "Ligado nos dois. " + e.Launcher : "Desligado. " + e.Launcher;
             }
-            TxtResumo.Text = _baixarPrecisa ? (_ultima != null ? $"GameModeOn {_ultima.Versao}  ·  {Mb(_arquivo.Tamanho)}" : "") : "Vale quando o GameModeOn abrir.";
+            TxtResumo.Text = _baixarPrecisa ? (_p.Ultima != null ? $"{_p.Nome} {_p.Ultima.Versao}  ·  {Mb(_arquivo.Tamanho)}" : "") : $"Vale quando o {_p.Nome} abrir.";
         }
 
         void BtnVoltar_Click(object s, RoutedEventArgs e) => Mostrar(TelaCentral);
         async void BtnConfirmar_Click(object s, RoutedEventArgs e) { if (_baixarPrecisa) await BaixarInstalar(); else SalvarEscolhas(); }
 
+        void GravarEscolhas(string dados) => Escolhas.Gravar(_p == Programas.Launcher ? Escolhas.JsonLauncher(_lista) : Escolhas.Json(_lista, ChkLauncher.IsChecked == true), dados);
+
+        /// <summary>O launcher guarda um perfil por pessoa e só o principal recebe as escolhas do Hub.</summary>
+        string SobrePerfis => _p == Programas.Launcher && System.IO.Directory.Exists(System.IO.Path.Combine(Ambiente.DadosLauncher, "perfis")) ? " Se você usa mais de um perfil, elas valem no principal." : "";
+
         void SalvarEscolhas()
         {
-            if (Instalador.GameModeOnAberto()) { PedirFechar("Para as escolhas valerem", SalvarEscolhas); return; }
-            try { Escolhas.Gravar(_lista, ChkLauncher.IsChecked == true, _alvo.Dados); Portatil.Lembrar(_portatil, _pasta); }
+            if (_p.Aberto()) { PedirFechar("Para as escolhas valerem", SalvarEscolhas); return; }
+            try { GravarEscolhas(_alvo.Dados); if (_p.Portatil != null) Portatil.Lembrar(_portatil, _pasta); }
             catch (Exception ex) { Ambiente.Anotar("Gravar: " + ex); Andamento("Não consegui salvar", ex.Message, "Tentar de novo", SalvarEscolhas, "Voltar", () => Mostrar(TelaEscolhas)); return; }
-            Andamento("Escolhas salvas", "Elas valem assim que o GameModeOn abrir.", "Abrir o GameModeOn", () => { Mostrar(TelaCentral); AbrirOn(); }, "Voltar à central", () => Mostrar(TelaCentral));
+            Andamento("Escolhas salvas", $"Elas valem assim que o {_p.Nome} abrir." + SobrePerfis, "Abrir o " + _p.Nome, () => { Mostrar(TelaCentral); AbrirPrograma(); }, "Voltar à central", () => Mostrar(TelaCentral));
         }
 
         void PedirFechar(string porque, Action depois) =>
-            Andamento("Feche o GameModeOn primeiro", porque + ", ele precisa estar fechado. Perto do relógio, clique com o botão direito no ícone dele e escolha Sair.", "Já fechei", depois, "Voltar", () => Mostrar(TelaEscolhas));
+            Andamento($"Feche o {_p.Nome} primeiro", porque + ", ele precisa estar fechado. " + _p.ComoFechar, "Já fechei", depois, "Voltar", () => Mostrar(TelaEscolhas));
 
         // ================= ANDAMENTO =================
         void Andamento(string titulo, string texto, string principal, Action aoPrincipal, string secundario, Action aoSecundario, bool barra = false)
@@ -252,12 +281,12 @@ namespace GameModeHub
             string setup = null, porque = _portatil ? "Para continuar" : "Para instalar";
             try
             {
-                if (_ultima == null && !await Conferir()) throw new Aviso("Não consegui falar com o GitHub, de onde o GameModeOn é baixado. Confira a internet e tente de novo.");
-                if (Instalador.GameModeOnAberto()) { PedirFechar(porque, DeNovo); return; }
+                if (_p.Ultima == null && await Consultar(_p) is { } erro) throw erro is Aviso ? erro : new Aviso($"Não consegui falar com o GitHub, de onde o {_p.Nome} é baixado. Confira a internet e tente de novo.");
+                if (_p.Aberto()) { PedirFechar(porque, DeNovo); return; }
 
                 var arquivo = _arquivo;
                 _cancelar = new CancellationTokenSource();
-                Andamento("Baixando o GameModeOn", "Pode deixar esta janela aberta e continuar usando o PC.", null, null, "Cancelar", () => _cancelar?.Cancel(), true);
+                Andamento("Baixando o " + _p.Nome, "Pode deixar esta janela aberta e continuar usando o PC.", null, null, "Cancelar", () => _cancelar?.Cancel(), true);
                 TxtAndConta.Text = $"0 de {Mb(arquivo.Tamanho)}";
                 var prog = new Progress<long>(n =>
                 {
@@ -270,22 +299,22 @@ namespace GameModeHub
                 _cancelar = null;
 
                 // o app pode ter sido aberto durante o download
-                if (Instalador.GameModeOnAberto()) { PedirFechar(porque, DeNovo); return; }
+                if (_p.Aberto()) { PedirFechar(porque, DeNovo); return; }
                 Andamento(_portatil ? "Montando a pasta" : "Instalando", "Leva menos de um minuto.", null, null, null, null, true);
                 Barra.Width = 140;
                 Barra.BeginAnimation(MarginProperty, new ThicknessAnimation(new Thickness(-140, 0, 0, 0), new Thickness(520, 0, 0, 0), TimeSpan.FromSeconds(1.3)) { RepeatBehavior = RepeatBehavior.Forever });
                 bool atalho = _lista.First(e => e.Id == "atalho").Ligada;
                 if (_portatil) { var pasta = _pasta; await Task.Run(() => Portatil.Montar(setup, pasta)); _alvo = Portatil.Achar(_pasta); }
-                else { await Instalador.Instalar(setup, atalho); _alvo = Instalador.NoPc(); }
-                if (_alvo == null) throw new Aviso("Terminou, mas não achei o GameModeOn no PC. Tente de novo.");
-                _tem = _alvo; Portatil.Lembrar(_portatil, _pasta);
-                if (_portatil) { if (atalho) Portatil.CriarAtalho(_tem.Exe); Portatil.TirarInicioAntigo(); }
+                else { await Instalador.Instalar(_p, setup, atalho); _alvo = _p.NoPc(); }
+                if (_alvo == null) throw new Aviso($"Terminou, mas não achei o {_p.Nome} no PC. Tente de novo.");
+                _p.Tem = _alvo; if (_p.Portatil != null) Portatil.Lembrar(_portatil, _pasta);
+                if (_portatil) { if (atalho) Portatil.CriarAtalho(_p.Tem.Exe); Portatil.TirarInicioAntigo(); }
 
-                bool leEscolhas = _tem.Versao >= Instalador.PrimeiraComEscolhas;
-                if (leEscolhas) Escolhas.Gravar(_lista, ChkLauncher.IsChecked == true, _tem.Dados);
-                Ambiente.Anotar($"GameModeOn {_tem.Versao} " + (_portatil ? "portátil em " + _pasta : "instalado"));
-                Andamento("Tudo pronto!", $"O GameModeOn {_tem.Versao} está {(_portatil ? "em " + _pasta : "instalado")}" + (leEscolhas ? " com as suas escolhas. Para mudar depois, abra Geral → Opções de instalação." : ". Esta versão ainda não lê as escolhas daqui: ajuste em Geral, dentro do app."),
-                    "Abrir o GameModeOn", () => { Mostrar(TelaCentral); AbrirOn(); }, "Voltar à central", () => Mostrar(TelaCentral));
+                bool leEscolhas = _p.Tem.Versao >= _p.PrimeiraComEscolhas;
+                if (leEscolhas) GravarEscolhas(_p.Tem.Dados);
+                Ambiente.Anotar($"{_p.Nome} {_p.Tem.Versao} " + (_portatil ? "portátil em " + _pasta : "instalado"));
+                Andamento("Tudo pronto!", $"O {_p.Nome} {_p.Tem.Versao} está {(_portatil ? "em " + _pasta : "instalado")}" + (leEscolhas ? $" com as suas escolhas.{SobrePerfis} Para mudar depois, {_p.OndeMudar}." : ". Esta versão ainda não lê as escolhas daqui: ajuste dentro do app."),
+                    "Abrir o " + _p.Nome, () => { Mostrar(TelaCentral); AbrirPrograma(); }, "Voltar à central", () => Mostrar(TelaCentral));
             }
             catch (OperationCanceledException) when (_cancelar?.IsCancellationRequested == true) { Mostrar(TelaEscolhas); }
             catch (Exception ex)

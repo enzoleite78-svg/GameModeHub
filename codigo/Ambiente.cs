@@ -16,13 +16,15 @@ namespace GameModeHub
         static string Var(string nome, string normal) => normal;
 #endif
         /// <summary>RepoOn = depósito com os .exe do GameModeOn (a página do GameModeOn mostra só o Hub).</summary>
-        public const string RepoOn = "enzoleite78-svg/GameModeOn-Arquivos", RepoHub = "enzoleite78-svg/GameModeHub";
+        public const string RepoOn = "enzoleite78-svg/GameModeOn-Arquivos", RepoLauncher = "enzoleite78-svg/GameModeLauncher", RepoHub = "enzoleite78-svg/GameModeHub";
         public static readonly string Sufixo = Var("GMHUB_SUFIXO", "");
         public static readonly string Api = Var("GMHUB_API", "https://api.github.com");
         public static readonly string Baixar = Var("GMHUB_BAIXAR", "https://github.com");
         public static readonly string AppData = Var("GMHUB_APPDATA", Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
         static readonly string LocalData = Var("GMHUB_LOCAL", Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         public static readonly string IdOn = Var("GMHUB_IDON", "{2B8E5C74-1A93-4D6F-8E05-C3A9F7D24B61}_is1");
+        /// <summary>Chave do instalador do GameModeLauncher em HKCU\Software (vem do appId dele, que não pode mudar).</summary>
+        public static readonly string IdLauncher = Var("GMHUB_IDLAUNCHER", "1e734743-bdeb-5f27-a031-f99386cf0d31");
         public static readonly string Documentos = Var("GMHUB_DOCS", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
         public static readonly string Mesa = Var("GMHUB_MESA", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
         public static readonly string ChaveRun = Var("GMHUB_RUN", @"Software\Microsoft\Windows\CurrentVersion\Run");
@@ -32,6 +34,8 @@ namespace GameModeHub
         public static string PastaDados => Path.Combine(LocalData, "GameModeHubCentral");
         public static string DadosOn => Path.Combine(AppData, "GameModeOn");
         public static string DadosOnAntigo => Path.Combine(AppData, "GameModeHub");
+
+        public static string DadosLauncher => Path.Combine(AppData, "GameModeLauncher");
 
         public static void Anotar(string texto)
         {
