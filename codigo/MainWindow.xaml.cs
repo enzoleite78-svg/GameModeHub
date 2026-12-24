@@ -3,6 +3,7 @@
 //  As três telas: Central (cartões), Escolhas (chaves do programa _p) e Andamento (baixar, conferir, instalar, abrir).
 //  O que é de cada programa vem de Programas.cs; aqui só a parte portátil é exclusiva do GameModeOn.
 //  Jeito: instalado (GameModeOn-Setup.exe) ou portátil (GameModeOn.exe numa pasta, Portatil.cs). _alvo = o GameModeOn do jeito marcado na tela de escolhas.
+//  "Desinstalar" aparece em quem está no PC e sempre pergunta antes (Desinstalador.cs).
 //  Botão do cartão: BAIXAR (não instalado), ATUALIZAR (versão velha) ou ABRIR. "Mudar as escolhas" grava só o hub-setup.json, sem baixar nada.
 // ======================================================================================================
 using System;
@@ -29,7 +30,7 @@ namespace GameModeHub
         readonly List<(Escolha e, CheckBox chave, TextBlock porque)> _chaves = new();
         /// <summary>O programa que está na tela de escolhas ou de andamento.</summary>
         Programa _p = Programas.On;
-        sealed class Cartao { public Programa P; public Button Principal, Secundario; public TextBlock Texto, Estado; public System.Windows.Shapes.Path Icone; }
+        sealed class Cartao { public Programa P; public Button Principal, Secundario, Desinstalar; public TextBlock Texto, Estado; public System.Windows.Shapes.Path Icone; }
         readonly Cartao[] _cartoes;
         Instalado _alvo;
         bool _portatil; string _pasta;
@@ -44,14 +45,15 @@ namespace GameModeHub
             InitializeComponent();
             _cartoes = new[]
             {
-                new Cartao { P = Programas.On, Principal = BtnPrincipal, Secundario = BtnSecundario, Texto = TxtPrincipal, Estado = TxtEstado, Icone = IconeBaixar },
-                new Cartao { P = Programas.Launcher, Principal = BtnPrincipalL, Secundario = BtnSecundarioL, Texto = TxtPrincipalL, Estado = TxtEstadoL, Icone = IconeBaixarL },
-                new Cartao { P = Programas.Sync, Principal = BtnPrincipalS, Secundario = BtnSecundarioS, Texto = TxtPrincipalS, Estado = TxtEstadoS, Icone = IconeBaixarS },
+                new Cartao { P = Programas.On, Principal = BtnPrincipal, Secundario = BtnSecundario, Desinstalar = BtnDesinstalar, Texto = TxtPrincipal, Estado = TxtEstado, Icone = IconeBaixar },
+                new Cartao { P = Programas.Launcher, Principal = BtnPrincipalL, Secundario = BtnSecundarioL, Desinstalar = BtnDesinstalarL, Texto = TxtPrincipalL, Estado = TxtEstadoL, Icone = IconeBaixarL },
+                new Cartao { P = Programas.Sync, Principal = BtnPrincipalS, Secundario = BtnSecundarioS, Desinstalar = BtnDesinstalarS, Texto = TxtPrincipalS, Estado = TxtEstadoS, Icone = IconeBaixarS },
             };
             foreach (var c in _cartoes)
             {
                 c.Principal.Click += (s, e) => { _p = c.P; AtualizarCartoes(); if (_p.PrecisaBaixar) MostrarEscolhas(); else AbrirPrograma(); };
                 c.Secundario.Click += (s, e) => { _p = c.P; AtualizarCartoes(); if (_p.PrecisaBaixar) AbrirPrograma(); else MostrarEscolhas(); };
+                c.Desinstalar.Click += (s, e) => { _p = c.P; AtualizarCartoes(); PedirDesinstalar(); };
             }
             TxtRodape.Text = $"GameModeHub {Instalador.VersaoHub}  ©  Todos os direitos reservados";
             SourceInitialized += (s, e) => { int sim = 1, cor = 0x211814; var h = new WindowInteropHelper(this).Handle; DwmSetWindowAttribute(h, 20, ref sim, 4); DwmSetWindowAttribute(h, 35, ref cor, 4); };
@@ -67,7 +69,7 @@ namespace GameModeHub
             Closing += (s, e) =>
             {
                 if (_cancelar != null) { _cancelar.Cancel(); return; }
-                if (_trabalhando) { e.Cancel = true; TxtAndConta.Text = "Espere a instalação terminar para fechar."; }
+                if (_trabalhando) { e.Cancel = true; TxtAndConta.Text = "Espere terminar para fechar."; }
             };
             SizeChanged += (s, e) => Arrumar();
 #if TESTE
@@ -109,6 +111,8 @@ namespace GameModeHub
                 c.Secundario.Content = velho ? "Abrir assim mesmo" : "Mudar as escolhas";
                 AutomationProperties.SetName(c.Secundario, c.Secundario.Content + (velho ? " o " : " do ") + p.Nome);
                 c.Secundario.Visibility = p.Tem != null && (velho || p.Tem.Versao >= p.PrimeiraComEscolhas) ? Visibility.Visible : Visibility.Collapsed;
+                c.Desinstalar.Visibility = p.Tem != null ? Visibility.Visible : Visibility.Collapsed;
+                AutomationProperties.SetName(c.Desinstalar, "Desinstalar o " + p.Nome);
             }
         }
 
@@ -120,6 +124,36 @@ namespace GameModeHub
             if (_p.Tem == null) return;
             try { Instalador.Abrir(_p.Tem.Exe); }
             catch (Exception ex) { Ambiente.Anotar("Abrir: " + ex.Message); Andamento("Não consegui abrir o " + _p.Nome, ex.Message, "Tentar de novo", () => { Mostrar(TelaCentral); AbrirPrograma(); }, "Voltar", () => Mostrar(TelaCentral)); }
+        }
+
+        // ================= DESINSTALAR =================
+        void PedirDesinstalar()
+        {
+            if (_p.Tem == null || _trabalhando) return;
+            var onde = _p.Tem.Portatil ? $"\n\nÉ o portátil, em {System.IO.Path.GetDirectoryName(_p.Tem.Exe)}. A pasta \"data\", com as configurações, fica lá." : "";
+            Andamento($"Desinstalar o {_p.Nome}?", _p.AoDesinstalar + onde, "Desinstalar", () => _ = Desinstalar(), "Cancelar", () => Mostrar(TelaCentral), perigo: true);
+        }
+
+        async Task Desinstalar()
+        {
+            if (_trabalhando) return;
+            var p = _p; var tem = p.Tem;
+            void Central() => Mostrar(TelaCentral);
+            if (p.Aberto()) { PedirFechar("Para desinstalar", PedirDesinstalar, Central); return; }
+            _trabalhando = true;
+            try
+            {
+                Andamento("Desinstalando o " + p.Nome, "Leva menos de um minuto.", null, null, null, null, true);
+                BarraSemFim();
+                await Task.Run(() => Desinstalador.Remover(p, tem));
+                Andamento("Pronto, desinstalado", $"O {p.Nome} saiu do PC. Se quiser de volta, é só baixar de novo por aqui.", "Voltar à central", Central, null, null);
+            }
+            catch (Exception ex)
+            {
+                Ambiente.Anotar("Desinstalar: " + ex);
+                Andamento("Não deu certo desta vez", ex.Message, "Tentar de novo", () => _ = Desinstalar(), "Voltar", Central);
+            }
+            finally { _trabalhando = false; }
         }
 
         void Mostrar(UIElement tela)
@@ -266,19 +300,26 @@ namespace GameModeHub
             Andamento("Escolhas salvas", (_p == Programas.Sync ? "Já está valendo." : $"Elas valem assim que o {_p.Nome} abrir.") + SobrePerfis, "Abrir o " + _p.Nome, () => { Mostrar(TelaCentral); AbrirPrograma(); }, "Voltar à central", () => Mostrar(TelaCentral));
         }
 
-        void PedirFechar(string porque, Action depois) =>
-            Andamento($"Feche o {_p.Nome} primeiro", porque + ", ele precisa estar fechado. " + _p.ComoFechar, "Já fechei", depois, "Voltar", () => Mostrar(TelaEscolhas));
+        void PedirFechar(string porque, Action depois, Action voltar = null) =>
+            Andamento($"Feche o {_p.Nome} primeiro", porque + ", ele precisa estar fechado. " + _p.ComoFechar, "Já fechei", depois, "Voltar", voltar ?? (() => Mostrar(TelaEscolhas)));
 
         // ================= ANDAMENTO =================
-        void Andamento(string titulo, string texto, string principal, Action aoPrincipal, string secundario, Action aoSecundario, bool barra = false)
+        void Andamento(string titulo, string texto, string principal, Action aoPrincipal, string secundario, Action aoSecundario, bool barra = false, bool perigo = false)
         {
             TxtAndTitulo.Text = titulo; TxtAndTexto.Text = texto; TxtAndConta.Text = "";
             Trilho.Visibility = TxtAndConta.Visibility = barra ? Visibility.Visible : Visibility.Collapsed;
             Barra.BeginAnimation(MarginProperty, null); Barra.Width = 0; Barra.Margin = default;
+            BtnAndPrincipal.Style = (Style)FindResource(perigo ? "BtnPerigo" : "BtnVerde");
             BtnAndPrincipal.Content = principal; BtnAndPrincipal.Visibility = principal != null ? Visibility.Visible : Visibility.Collapsed; _andPrincipal = aoPrincipal;
             BtnAndSecundario.Content = secundario; BtnAndSecundario.Visibility = secundario != null ? Visibility.Visible : Visibility.Collapsed; _andSecundario = aoSecundario;
             Mostrar(TelaAndamento);
-            (principal != null ? BtnAndPrincipal : BtnAndSecundario).Focus();
+            (principal != null && !perigo ? BtnAndPrincipal : BtnAndSecundario).Focus();   // no que apaga, o Enter cancela
+        }
+
+        void BarraSemFim()
+        {
+            Barra.Width = 140;
+            Barra.BeginAnimation(MarginProperty, new ThicknessAnimation(new Thickness(-140, 0, 0, 0), new Thickness(520, 0, 0, 0), TimeSpan.FromSeconds(1.3)) { RepeatBehavior = RepeatBehavior.Forever });
         }
         void BtnAndPrincipal_Click(object s, RoutedEventArgs e) => _andPrincipal?.Invoke();
         void BtnAndSecundario_Click(object s, RoutedEventArgs e) => _andSecundario?.Invoke();
@@ -314,8 +355,7 @@ namespace GameModeHub
                 // o app pode ter sido aberto durante o download
                 if (_p.Aberto()) { PedirFechar(porque, DeNovo); return; }
                 Andamento(_portatil ? "Montando a pasta" : "Instalando", "Leva menos de um minuto.", null, null, null, null, true);
-                Barra.Width = 140;
-                Barra.BeginAnimation(MarginProperty, new ThicknessAnimation(new Thickness(-140, 0, 0, 0), new Thickness(520, 0, 0, 0), TimeSpan.FromSeconds(1.3)) { RepeatBehavior = RepeatBehavior.Forever });
+                BarraSemFim();
                 bool atalho = _lista.First(e => e.Id == "atalho").Ligada;
                 if (_portatil) { var pasta = _pasta; await Task.Run(() => Portatil.Montar(setup, pasta)); _alvo = Portatil.Achar(_pasta); }
                 else { await Instalador.Instalar(_p, setup, atalho); _alvo = _p.NoPc(); }

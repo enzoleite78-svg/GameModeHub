@@ -65,6 +65,18 @@
         </ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style x:Key="BtnPerigo" TargetType="Button" BasedOn="{StaticResource BtnVerde}">
+      <Setter Property="Foreground" Value="#FFC2C2"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="b" CornerRadius="10" Background="#3A1E26" BorderBrush="#8C4450" BorderThickness="1" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#512733"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#2C171D"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style x:Key="BtnTexto" TargetType="Button">
       <Setter Property="Foreground" Value="{StaticResource Suave}"/><Setter Property="FontSize" Value="14"/><Setter Property="Padding" Value="8,6"/>
       <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>

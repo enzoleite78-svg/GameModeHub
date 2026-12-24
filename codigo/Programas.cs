@@ -30,6 +30,10 @@ namespace GameModeHub
         public Func<bool, bool, string> Parametros;
         /// <summary>Programa sem instalador: põe o .exe baixado no lugar (arquivo, atalho na mesa). null = roda o instalador.</summary>
         public Action<string, bool> Colocar;
+        /// <summary>O desinstalador (na pasta do programa) e os parâmetros para rodar em silêncio, sem apagar as configurações. null = sem instalador: o Hub apaga o .exe.</summary>
+        public (string arquivo, string parametros)? Remocao;
+        /// <summary>O que a tela diz antes de desinstalar.</summary>
+        public string AoDesinstalar;
         public string ComoFechar, OndeMudar, SubNovo, SubJaUsa;
         public Func<List<Escolha>> Lista;
 
@@ -53,6 +57,8 @@ namespace GameModeHub
             ComoFechar = "Perto do relógio, clique com o botão direito no ícone dele e escolha Sair.",
             OndeMudar = "abra Geral → Opções de instalação",
             SubNovo = "Deixe ligado só o que você vai usar. Dá para mudar depois no app, em Geral → Opções de instalação.",
+            Remocao = ("unins000.exe", "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"),
+            AoDesinstalar = "Sai só o programa. Seus modos, perfis e configurações continuam guardados: se instalar de novo, tudo volta como estava.",
             SubJaUsa = "As chaves estão como no seu GameModeOn de hoje. Seus modos e perfis não mudam.",
             Lista = Escolhas.Lista,
         };
@@ -69,6 +75,9 @@ namespace GameModeHub
             ComoFechar = "No launcher, abra Configurações → Sistema e escolha Sair do launcher, ou aperte Alt+F4.",
             OndeMudar = "abra as Configurações dele ou volte aqui",
             SubNovo = "Marque o que quer pronto quando ele abrir. Tudo pode ser mudado depois, nas Configurações dele.",
+            // NSIS do electron-builder: só apagaria os dados com --delete-app-data.
+            Remocao = ("Uninstall GameModeLauncher.exe", "/currentuser /S"),
+            AoDesinstalar = "Sai só o programa. Seus jogos, emuladores, saves e configurações continuam no PC: se instalar de novo, tudo volta como estava.",
             SubJaUsa = "As chaves estão como no seu GameModeLauncher de hoje. Só muda o que você mexer aqui.",
             Lista = Escolhas.ListaLauncher,
         };
@@ -84,6 +93,7 @@ namespace GameModeHub
             ComoFechar = "Perto do relógio, clique com o botão direito no ícone dele e escolha Sair.",
             OndeMudar = "volte aqui ou abra o app",
             SubNovo = "Depois de instalar, abra e entre na sua conta do Google. Os outros aparelhos usam a mesma conta.",
+            AoDesinstalar = "Sai só o programa. Seus saves e a sua conta continuam guardados, mas este PC para de sincronizar até você instalar de novo.",
             SubJaUsa = "As chaves estão como no seu PC de hoje. Suas contas e saves não mudam.",
             Lista = Escolhas.ListaSync,
         };
